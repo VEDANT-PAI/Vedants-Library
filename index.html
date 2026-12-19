@@ -725,8 +725,9 @@
 
   .d-inner {
     display: block;
-    transform: translateY(108%);
-    will-change: transform;
+    transform: translateY(26px);
+    clip-path: inset(0% 0% 100% 0%);
+    will-change: transform, clip-path;
   }
 
   .detail-sub {
@@ -3326,6 +3327,11 @@
   }
 
   function swapMaskLine(maskEl, newText, className, dir) {
+    // Keep only the current latest child so rapid clicks never stack exiting spans
+    while (maskEl.children.length > 1) {
+      maskEl.firstElementChild.getAnimations().forEach((a) => a.cancel());
+      maskEl.firstElementChild.remove();
+    }
     const outgoing = maskEl.lastElementChild;
     const incoming = document.createElement("span");
     incoming.className = className;
@@ -3338,21 +3344,26 @@
 
     maskEl.appendChild(incoming);
     const easing = "cubic-bezier(0.2, 0.8, 0.2, 1)";
-    const duration = 650;
+    // Fixed pixel travel + clip-path mask so 1-line and 3-line titles animate at the exact same speed & feel
+    const duration = 520;
+    const travel = dir * 26;
+    const inStartClip = dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)";
+    const outEndClip = dir > 0 ? "inset(0% 0% 100% 0%)" : "inset(100% 0% 0% 0%)";
 
     const inAnim = incoming.animate(
       [
-        { transform: `translateY(${dir * 105}%)` },
-        { transform: "translateY(0%)" },
+        { transform: `translateY(${travel}px)`, clipPath: inStartClip },
+        { transform: "translateY(0px)", clipPath: "inset(0% 0% 0% 0%)" },
       ],
       { duration, easing, fill: "forwards" }
     );
 
     if (outgoing) {
+      outgoing.getAnimations().forEach((a) => a.cancel());
       const outAnim = outgoing.animate(
         [
-          { transform: "translateY(0%)" },
-          { transform: `translateY(${-dir * 105}%)` },
+          { transform: "translateY(0px)", clipPath: "inset(0% 0% 0% 0%)" },
+          { transform: `translateY(${-travel}px)`, clipPath: outEndClip },
         ],
         { duration, easing, fill: "forwards" }
       );
@@ -3364,7 +3375,9 @@
     }
 
     inAnim.onfinish = () => {
-      incoming.style.transform = "translateY(0%)";
+      incoming.style.transform = "translateY(0px)";
+      incoming.style.clipPath = "";
+      inAnim.cancel();
     };
   }
 
@@ -3552,7 +3565,10 @@
     if (prefersReducedMotion) {
       detail.style.transform = to.transform;
       detail.style.clipPath = to.clipPath;
-      inners.forEach((el) => (el.style.transform = "translateY(0%)"));
+      inners.forEach((el) => {
+        el.style.transform = "translateY(0px)";
+        el.style.clipPath = "inset(0% 0% 0% 0%)";
+      });
       resetInkBlobs(720);
       inkStartTime = null;
       detailAnimating = false;
@@ -3562,12 +3578,13 @@
 
     inners.forEach((el) => {
       el.getAnimations().forEach((a) => a.cancel());
-      el.style.transform = "translateY(108%)";
+      el.style.transform = "translateY(26px)";
+      el.style.clipPath = "inset(0% 0% 100% 0%)";
     });
     resetInkBlobs(0);
 
     const sheetAnim = detail.animate([from, to], {
-      duration: 1050,
+      duration: 920,
       easing: "cubic-bezier(0.76, 0, 0.18, 1)",
       fill: "forwards",
     });
@@ -3580,21 +3597,23 @@
       detailClose.focus({ preventScroll: true });
     };
 
+    // Fixed pixel travel + clip-path mask so long multi-line titles reveal as snappily as 1-line titles
     inners.forEach((el, i) => {
       const anim = el.animate(
         [
-          { transform: "translateY(108%)" },
-          { transform: "translateY(0%)" },
+          { transform: "translateY(26px)", clipPath: "inset(0% 0% 100% 0%)" },
+          { transform: "translateY(0px)", clipPath: "inset(0% 0% 0% 0%)" },
         ],
         {
-          delay: 620 + Math.min(i, 9) * 65,
-          duration: 850,
+          delay: 500 + Math.min(i, 6) * 48,
+          duration: 580,
           easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
           fill: "forwards",
         }
       );
       anim.onfinish = () => {
-        el.style.transform = "translateY(0%)";
+        el.style.transform = "translateY(0px)";
+        el.style.clipPath = "none";
         anim.cancel();
       };
     });
@@ -3624,7 +3643,8 @@
       resetInkBlobs(0);
       inners.forEach((el) => {
         el.getAnimations().forEach((a) => a.cancel());
-        el.style.transform = "translateY(108%)";
+        el.style.transform = "translateY(26px)";
+        el.style.clipPath = "inset(0% 0% 100% 0%)";
       });
       detailOpen = false;
       detailAnimating = false;
