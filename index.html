@@ -459,6 +459,7 @@
     height: 12px;
     margin-left: 2px;
     fill: var(--accent);
+    pointer-events: none;
     transition: fill 280ms var(--ease);
   }
 
@@ -776,6 +777,8 @@
     background: var(--accent);
     border: 1px solid var(--accent);
     color: #FFFFFF;
+    cursor: pointer;
+    pointer-events: auto;
     transition: background-color 280ms var(--ease), color 280ms var(--ease), border-color 280ms var(--ease);
   }
 
@@ -3481,7 +3484,7 @@
     detailMeta.textContent = formatDetailMeta(item);
     detailSynopsis.textContent = item.synopsis;
     detailCredit.textContent = `Created by ${item.creator}. 원작`;
-    detailCta.href = `https://www.google.com/search?q=${encodeURIComponent(item.title + " read online")}`;
+    detailCta.href = `https://www.google.com/search?q=${encodeURIComponent(item.title + " read online").replace(/'/g, "%27")}`;
     renderReviews(item);
 
     detailImg.setAttribute("href", item.coverUrl);
@@ -3785,6 +3788,27 @@
         isDragging = false;
         setTarget(Math.round(T));
       } else if (!detailOpen) {
+        // Check the active settled cover box directly first (same region as the READ / 읽기 cursor),
+        // because elementFromPoint can miss rotated preserve-3d faces in Chromium.
+        const activeVol = findActiveVol();
+        const coverRect = activeVol.cv.getBoundingClientRect();
+        const inActiveMathBox =
+          Math.abs(T - s) < 0.35 &&
+          Math.abs(e.clientX - VW / 2) <= 0.55 * d &&
+          Math.abs(e.clientY - shelfCenterY) <= 0.55 * H;
+        const inActiveRect =
+          Math.abs(T - s) < 0.35 &&
+          e.clientX >= coverRect.left &&
+          e.clientX <= coverRect.right &&
+          e.clientY >= coverRect.top &&
+          e.clientY <= coverRect.bottom;
+
+        if (inActiveMathBox || inActiveRect) {
+          openDetail(readRing);
+          dragPointerId = null;
+          return;
+        }
+
         const hit = document.elementFromPoint(e.clientX, e.clientY);
         const face = hit ? hit.closest(".face") : null;
         if (face) {
@@ -3794,6 +3818,23 @@
             openDetail(readRing);
           } else {
             setTarget(Math.round(s + r));
+          }
+        } else {
+          // Fallback: match visible spine screen rects in case 3D hit-testing missed
+          for (let v = 0; v < TOTAL_V; v++) {
+            const obj = vols[v];
+            if (!obj.shown) continue;
+            const sr = obj.sp.getBoundingClientRect();
+            if (
+              e.clientX >= sr.left &&
+              e.clientX <= sr.right &&
+              e.clientY >= sr.top &&
+              e.clientY <= sr.bottom
+            ) {
+              const r = wrap(v - s, -HALF_V, HALF_V);
+              setTarget(Math.round(s + r));
+              break;
+            }
           }
         }
       }
