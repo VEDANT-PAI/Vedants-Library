@@ -1,0 +1,4045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vedant's Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Noto+Sans+KR:wght@500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #ECECE8;
+    --sheet: #F5F5F2;
+    --ink: #121216;
+    --muted: #66656E;
+    --accent: #2B35AF;
+    --rule: rgba(18, 18, 22, 0.88);
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --H: min(46vh, 31vw);
+    --sans: "Inter Tight", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  }
+
+  @media (max-width: 767px) {
+    :root {
+      --H: min(60vw, 40svh);
+    }
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button, a {
+    color: inherit;
+    font: inherit;
+    background: none;
+    border: none;
+    text-decoration: none;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: fine) {
+    html, body, button, a {
+      cursor: none;
+    }
+  }
+
+  /* Hidden probe to resolve --H in pixels */
+  #h-probe {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: var(--H);
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Archival paper grain overlay (canvas PNG tile, normal alpha compositing) */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background-repeat: repeat;
+    background-size: 128px 128px;
+    mix-blend-mode: normal;
+  }
+
+  /* Typography label tokens */
+  .lbl {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 10.5px;
+    line-height: 1;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 21px;
+    padding: 0 8px;
+    border: 1px solid var(--rule);
+    white-space: nowrap;
+    background: transparent;
+    transition: background-color 300ms var(--ease), color 300ms var(--ease), border-color 300ms var(--ease);
+  }
+
+  .box:hover {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  /* Top bar */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 84px;
+    padding: 0 32px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    z-index: 20;
+  }
+
+  .topbar-left {
+    justify-self: start;
+  }
+
+  .topbar-right {
+    justify-self: end;
+    color: var(--ink);
+  }
+
+  .logo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    color: var(--accent);
+    text-align: center;
+    line-height: 1;
+  }
+
+  .logo-main {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 24px;
+    letter-spacing: -0.015em;
+    line-height: 1;
+  }
+
+  .logo-sub {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 8.5px;
+    letter-spacing: 0.34em;
+    padding-left: 0.34em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  /* Category tabs (6 tabs, horizontally scrollable on compact screens) */
+  .genres {
+    position: fixed;
+    left: 50%;
+    top: calc(50% - var(--H) / 2 - 86px);
+    transform: translateX(-50%);
+    z-index: 20;
+    max-width: min(94vw, 980px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .genres::-webkit-scrollbar {
+    display: none;
+  }
+
+  .genre-track {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: max-content;
+  }
+
+  .genre-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 23px;
+    width: 0;
+    background: var(--accent);
+    z-index: 0;
+    pointer-events: none;
+    transform: translateX(0px);
+    transition: transform 600ms var(--ease), width 600ms var(--ease);
+    will-change: transform, width;
+  }
+
+  .genre-btn {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 23px;
+    padding: 0 11px;
+    border: 1px solid var(--rule);
+    margin-left: -1px;
+    color: var(--ink);
+    background: transparent;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: color 450ms var(--ease);
+  }
+
+  .genre-btn:first-of-type {
+    margin-left: 0;
+  }
+
+  .genre-btn[aria-pressed="true"] {
+    color: #FFFFFF;
+  }
+
+  /* 3D Shelf stage — hidden until synchronous initial layout completes */
+  .shelf-viewport,
+  .shelf {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: calc(50% - var(--H) / 2 - 40px);
+    height: calc(var(--H) + 80px);
+    perspective: 2200px;
+    perspective-origin: 50% 50%;
+    touch-action: pan-y;
+    z-index: 10;
+    overflow: visible;
+    visibility: hidden;
+  }
+
+  .stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+  }
+
+  .vol {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+    will-change: transform;
+    display: none;
+  }
+
+  .face {
+    position: absolute;
+    top: calc(var(--H) / -2);
+    height: var(--H);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+    pointer-events: auto;
+  }
+
+  .face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #000000;
+    opacity: var(--shade, 0);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* Native HTML/CSS Spine */
+  .sp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--sp-bg, #F5F5F2);
+    color: var(--sp-fg, #121216);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-left: 1px solid rgba(18, 18, 22, 0.22);
+    border-right: 1px solid rgba(18, 18, 22, 0.22);
+    box-shadow:
+      inset 4px 0 6px -4px rgba(0, 0, 0, 0.18),
+      inset -4px 0 6px -4px rgba(0, 0, 0, 0.18);
+  }
+
+  .sp-band {
+    width: 100%;
+    height: calc(var(--H) * 0.017);
+    background: var(--sp-acc, var(--accent));
+    flex-shrink: 0;
+  }
+
+  .sp-top {
+    width: 100%;
+    padding: calc(var(--H) * 0.024) 0 calc(var(--H) * 0.016);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--H) * 0.014);
+    flex-shrink: 0;
+  }
+
+  .sp-num {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: calc(var(--H) * 0.022);
+    line-height: 1;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sp-rule {
+    width: 62%;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.35;
+  }
+
+  .sp-mid {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--H) * 0.018) 0;
+    overflow: hidden;
+  }
+
+  .sp-title {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: calc(var(--H) * 0.032);
+    line-height: 1;
+    letter-spacing: 0.055em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    max-height: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sp-title.sp-title-sm {
+    font-size: calc(var(--H) * 0.0245);
+    letter-spacing: 0.035em;
+  }
+
+  .sp-title.sp-title-xs {
+    font-size: calc(var(--H) * 0.0205);
+    letter-spacing: 0.025em;
+  }
+
+  .sp-bot {
+    width: 100%;
+    padding: calc(var(--H) * 0.016) 0 calc(var(--H) * 0.024);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--H) * 0.014);
+    flex-shrink: 0;
+  }
+
+  .sp-vol {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: calc(var(--H) * 0.019);
+    line-height: 1;
+    letter-spacing: 0.09em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sp-year {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--H) * 0.006) calc(var(--H) * 0.012);
+    border: 1px solid currentColor;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: calc(var(--H) * 0.017);
+    line-height: 1;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Real cover image face */
+  .cv {
+    background-color: #1A1A20;
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: 0 30px 60px -28px rgba(18, 18, 22, 0.55);
+  }
+
+  /* Subtle page-block edges for realistic 3D turning */
+  .edge {
+    position: absolute;
+    pointer-events: none;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: #E8E7E1;
+    border: 0.5px solid rgba(18, 18, 22, 0.1);
+  }
+
+  /* Read ring — hidden until initialization completes */
+  .read-ring {
+    position: fixed;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    background: rgba(236, 236, 232, 0.82);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+    transform: translate(-50%, -50%) scale(0);
+    transform-origin: center center;
+    will-change: transform;
+    visibility: hidden;
+    transition: background-color 280ms var(--ease);
+  }
+
+  .read-ring:hover {
+    background: var(--accent);
+  }
+
+  .read-ring svg {
+    width: 12px;
+    height: 12px;
+    margin-left: 2px;
+    fill: var(--accent);
+    transition: fill 280ms var(--ease);
+  }
+
+  .read-ring:hover svg {
+    fill: #FFFFFF;
+  }
+
+  /* Caption — hidden until initialization completes */
+  .caption {
+    position: fixed;
+    left: 50%;
+    top: calc(50% + var(--H) / 2 + 30px);
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 20;
+    width: min(92vw, 760px);
+    visibility: hidden;
+  }
+
+  .cap-mask {
+    width: 100%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+
+  .cap-mask > span {
+    grid-area: 1 / 1;
+    display: inline-block;
+    will-change: transform;
+  }
+
+  .cap-title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 31px;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .cap-sub {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .cap-meta {
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 10.5px;
+    line-height: 1.25;
+    letter-spacing: 0.09em;
+    font-variant-numeric: tabular-nums;
+    white-space: pre;
+  }
+
+  /* Prev / Next arrows */
+  .arrow-btn {
+    position: fixed;
+    top: calc(50% + var(--H) / 2 + 40px);
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 22;
+    color: var(--ink);
+    transition: transform 320ms var(--ease), color 260ms var(--ease);
+  }
+
+  .arrow-prev {
+    left: 20px;
+  }
+
+  .arrow-next {
+    right: 20px;
+  }
+
+  .arrow-prev:hover {
+    transform: translateX(-4px);
+    color: var(--accent);
+  }
+
+  .arrow-next:hover {
+    transform: translateX(4px);
+    color: var(--accent);
+  }
+
+  /* Footer */
+  .footer {
+    position: fixed;
+    left: 32px;
+    right: 32px;
+    bottom: 26px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 15;
+    pointer-events: none;
+    color: var(--ink);
+  }
+
+  /* Custom ring cursor — native 102x102 scaled DOWN so .open is razor-sharp at scale(1) */
+  .cursor {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 102px;
+    height: 102px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    pointer-events: none;
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    transform: translate3d(-160px, -160px, 0) translate(-50%, -50%) scale(0.57);
+    will-change: transform;
+    transition:
+      background-color 280ms var(--ease),
+      border-color 280ms var(--ease);
+  }
+
+  @media (pointer: fine) {
+    .cursor {
+      display: flex;
+    }
+  }
+
+  .cursor-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink);
+    transform: scale(1);
+    transition: transform 240ms var(--ease);
+  }
+
+  .cursor-label {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 11px;
+    line-height: 1.05;
+    letter-spacing: 0.1em;
+    color: #FFFFFF;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transform: scale(0);
+    transition: transform 260ms var(--ease);
+  }
+
+  .cursor.btn .cursor-dot {
+    transform: scale(0);
+  }
+
+  .cursor.open {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .cursor.open .cursor-dot {
+    transform: scale(0);
+  }
+
+  .cursor.open .cursor-label {
+    transform: scale(1);
+  }
+
+  /* Detail sheet dialog — display:none when closed so no idle GPU layer is created */
+  .detail {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: var(--sheet);
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+    transform-origin: center center;
+  }
+
+  .detail-close {
+    position: absolute;
+    top: 31px;
+    left: 32px;
+    z-index: 5;
+  }
+
+  .detail-grid {
+    width: 100%;
+    height: 100%;
+    padding: 110px 6vw 56px 7vw;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 4vw;
+    align-items: center;
+  }
+
+  /* Independently scrollable left column with thin archival scrollbar */
+  .detail-info {
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100vh - 166px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 16px;
+    padding-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    align-items: flex-start;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .detail-info {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(18, 18, 22, 0.36) transparent;
+    }
+  }
+
+  .detail-info::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .detail-info::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .detail-info::-webkit-scrollbar-thumb {
+    background: rgba(18, 18, 22, 0.28);
+  }
+
+  .detail-info::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+  }
+
+  .d-mask {
+    overflow: hidden;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  .d-mask-inline {
+    overflow: hidden;
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .d-inner {
+    display: block;
+    transform: translateY(108%);
+    will-change: transform;
+  }
+
+  .detail-sub {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .detail-title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(40px, 4.9vw, 76px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    padding-bottom: 0.08em;
+  }
+
+  .detail-meta {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.45;
+  }
+
+  .detail-synopsis {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--ink);
+    max-width: 46ch;
+  }
+
+  .detail-credit {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .detail-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 0 22px;
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: #FFFFFF;
+    transition: background-color 280ms var(--ease), color 280ms var(--ease), border-color 280ms var(--ease);
+  }
+
+  .detail-cta:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #FFFFFF;
+  }
+
+  /* Reader reviews section inside .detail left column */
+  .reviews-divider {
+    width: 100%;
+    height: 1px;
+    background: var(--rule);
+    margin-top: 10px;
+    flex-shrink: 0;
+  }
+
+  .reviews-header {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .reviews-heading {
+    color: var(--ink);
+  }
+
+  .reviews-summary {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reviews-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .review-card {
+    width: 100%;
+    padding: 16px 18px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .review-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .review-author-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .review-author {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 10.5px;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  .review-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 6px;
+    border: 1px solid rgba(18, 18, 22, 0.45);
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 9px;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .review-stars {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 10.5px;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .review-headline {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 17px;
+    line-height: 1.25;
+    letter-spacing: -0.008em;
+    color: var(--ink);
+  }
+
+  .review-body {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+
+  .detail-poster {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .detail-poster svg {
+    height: min(100%, 78vh);
+    max-height: 78vh;
+    width: auto;
+    max-width: 100%;
+    aspect-ratio: 474 / 900;
+    display: block;
+    overflow: hidden;
+  }
+
+  /* Loading veil (scaleY dismiss, zero opacity fade) */
+  .boot-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: var(--paper);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transform-origin: top center;
+    transition: transform 460ms cubic-bezier(0.76, 0, 0.18, 1), visibility 0s linear 460ms;
+  }
+
+  .boot-veil.done {
+    transform: scaleY(0);
+    visibility: hidden;
+  }
+
+  .boot-label {
+    color: var(--accent);
+    letter-spacing: 0.24em;
+  }
+
+  /* Mobile responsive (<= 767px) */
+  @media (max-width: 767px) {
+    .topbar {
+      height: 64px;
+      padding: 0 18px;
+      grid-template-columns: auto 1fr;
+    }
+
+    .topbar-right {
+      display: none;
+    }
+
+    .logo {
+      justify-self: end;
+      align-items: flex-end;
+    }
+
+    .logo-main {
+      font-size: 20px;
+    }
+
+    .logo-sub {
+      font-size: 7.5px;
+      letter-spacing: 0.26em;
+      padding-left: 0;
+    }
+
+    .genres {
+      top: calc(50% - var(--H) / 2 - 64px);
+      overflow-x: auto;
+      max-width: 94vw;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .genre-btn {
+      padding: 0 9px;
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+    }
+
+    .cap-title {
+      font-size: 24px;
+    }
+
+    .cap-meta {
+      font-size: 9.25px;
+      letter-spacing: 0.055em;
+      white-space: normal;
+    }
+
+    .arrow-btn {
+      top: calc(50% + var(--H) / 2 + 28px);
+      width: 40px;
+      height: 40px;
+    }
+
+    .arrow-prev {
+      left: 8px;
+    }
+
+    .arrow-next {
+      right: 8px;
+    }
+
+    .footer {
+      left: 18px;
+      right: 18px;
+      bottom: 16px;
+      font-size: 9px;
+    }
+
+    .detail {
+      grid-template-rows: auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .detail-close {
+      top: 20px;
+      left: 18px;
+    }
+
+    .detail-grid {
+      height: auto;
+      min-height: 100%;
+      padding: 76px 22px 48px;
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto;
+      gap: 28px;
+      align-content: start;
+    }
+
+    .detail-info {
+      max-width: none;
+      max-height: none;
+      overflow-y: visible;
+      padding-right: 0;
+    }
+
+    .detail-poster {
+      order: -1;
+      height: 46svh;
+      min-height: 46svh;
+    }
+
+    .detail-poster svg {
+      height: 100%;
+      max-height: 100%;
+      width: auto;
+    }
+
+    .detail-title {
+      font-size: clamp(32px, 9vw, 46px);
+    }
+
+    .detail-synopsis {
+      font-size: 15.5px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .genre-indicator,
+    .genre-btn,
+    .boot-veil,
+    .cursor,
+    .cursor-dot,
+    .cursor-label,
+    .arrow-btn,
+    .box,
+    .detail-cta,
+    .read-ring,
+    .read-ring svg {
+      transition-duration: 0ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="h-probe" aria-hidden="true"></div>
+
+<!-- Boot veil dismissed via scaleY once synchronous first layout completes -->
+<div class="boot-veil" id="boot-veil" aria-hidden="true">
+  <span class="lbl boot-label">VEDANT'S LIBRARY</span>
+</div>
+
+<!-- Top bar -->
+<header class="topbar">
+  <button type="button" class="lbl box topbar-left" id="back-btn" aria-label="Reset to Omniscient Reader's Viewpoint">BACK / 뒤로</button>
+  <div class="logo" aria-label="Vedant's Library">
+    <span class="logo-main">Vedant's Library</span>
+    <span class="logo-sub">CURATED MANHWA</span>
+  </div>
+  <span class="lbl topbar-right">CURATED 2007–2026</span>
+</header>
+
+<!-- Category navigation (6 curated tabs) -->
+<nav class="genres" id="genres-nav" aria-label="Categories">
+  <div class="genre-track" id="genre-track">
+    <div class="genre-indicator" id="genre-indicator" aria-hidden="true"></div>
+    <button type="button" class="lbl genre-btn" data-genre="TOWER & SYSTEM" aria-pressed="true">TOWER &amp; SYSTEM</button>
+    <button type="button" class="lbl genre-btn" data-genre="MURIM" aria-pressed="false">MURIM</button>
+    <button type="button" class="lbl genre-btn" data-genre="FANTASY & SWORD" aria-pressed="false">FANTASY &amp; SWORD</button>
+    <button type="button" class="lbl genre-btn" data-genre="ACADEMY & ISEKAI" aria-pressed="false">ACADEMY &amp; ISEKAI</button>
+    <button type="button" class="lbl genre-btn" data-genre="THRILLER & DARK" aria-pressed="false">THRILLER &amp; DARK</button>
+    <button type="button" class="lbl genre-btn" data-genre="ACTION & DRAMA" aria-pressed="false">ACTION &amp; DRAMA</button>
+  </div>
+</nav>
+
+<!-- 3D Manhwa volume shelf -->
+<main>
+  <section class="shelf-viewport shelf" id="shelf-viewport" aria-label="Manhwa volume shelf">
+    <div class="stage" id="stage"></div>
+  </section>
+
+  <!-- Read ring -->
+  <button type="button" class="read-ring" id="read-ring" aria-label="Open active manhwa details">
+    <svg viewBox="0 0 12 12" aria-hidden="true">
+      <polygon points="1,0 11,6 1,12"></polygon>
+    </svg>
+  </button>
+
+  <!-- Active series caption (populated synchronously before visibility flip) -->
+  <div class="caption" id="caption" aria-live="polite">
+    <div class="cap-mask" id="cap-title-mask"></div>
+    <div class="cap-mask" id="cap-sub-mask"></div>
+    <div class="cap-mask" id="cap-meta-mask"></div>
+  </div>
+
+  <!-- Prev / Next arrows -->
+  <button type="button" class="arrow-btn arrow-prev" id="prev-btn" aria-label="Previous series">
+    <svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+      <line x1="17" y1="5" x2="1.5" y2="5"></line>
+      <polyline points="5.5,1 1.5,5 5.5,9"></polyline>
+    </svg>
+  </button>
+  <button type="button" class="arrow-btn arrow-next" id="next-btn" aria-label="Next series">
+    <svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+      <line x1="1" y1="5" x2="16.5" y2="5"></line>
+      <polyline points="12.5,1 16.5,5 12.5,9"></polyline>
+    </svg>
+  </button>
+</main>
+
+<!-- Footer -->
+<footer class="footer lbl">
+  <span>© VEDANT'S LIBRARY</span>
+  <span>42 VOLUMES</span>
+</footer>
+
+<!-- Paper grain overlay (z-index 40, below detail z-index 60) -->
+<div class="grain" id="grain" aria-hidden="true"></div>
+
+<!-- Detail sheet dialog -->
+<div class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="detail-title" aria-hidden="true">
+  <button type="button" class="lbl box detail-close" id="detail-close">CLOSE / 닫기</button>
+  <div class="detail-grid">
+    <div class="detail-info" id="detail-info">
+      <div class="d-mask"><span class="d-inner lbl detail-sub" id="detail-sub"></span></div>
+      <div class="d-mask"><h1 class="d-inner detail-title" id="detail-title"></h1></div>
+      <div class="d-mask"><span class="d-inner lbl detail-meta" id="detail-meta"></span></div>
+      <div class="d-mask"><p class="d-inner detail-synopsis" id="detail-synopsis"></p></div>
+      <div class="d-mask"><p class="d-inner detail-credit" id="detail-credit"></p></div>
+      <div class="d-mask-inline">
+        <a class="d-inner lbl detail-cta" id="detail-cta" target="_blank" rel="noopener noreferrer">READ CHAPTER 1 / 읽기</a>
+      </div>
+
+      <div class="d-mask"><div class="d-inner reviews-divider" aria-hidden="true"></div></div>
+      <div class="d-mask">
+        <div class="d-inner reviews-header">
+          <span class="lbl reviews-heading">READER REVIEWS / 리뷰</span>
+          <span class="lbl reviews-summary" id="reviews-summary"></span>
+        </div>
+      </div>
+      <div class="reviews-list" id="reviews-list"></div>
+    </div>
+
+    <div class="detail-poster">
+      <svg id="detail-svg" viewBox="0 0 474 900" aria-label="Series cover artwork">
+        <defs>
+          <filter id="ink-bleed" x="-25%" y="-25%" width="150%" height="150%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="4" seed="7" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="120" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+          <clipPath id="poster-clip">
+            <rect x="0" y="0" width="474" height="900" />
+          </clipPath>
+          <mask id="ink-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="474" height="900">
+            <rect x="0" y="0" width="474" height="900" fill="#000000" />
+            <g filter="url(#ink-bleed)" id="ink-blobs">
+              <circle cx="237" cy="450" r="0" fill="#FFFFFF" data-delay="0" />
+              <circle cx="120" cy="210" r="0" fill="#FFFFFF" data-delay="90" />
+              <circle cx="365" cy="260" r="0" fill="#FFFFFF" data-delay="160" />
+              <circle cx="105" cy="650" r="0" fill="#FFFFFF" data-delay="230" />
+              <circle cx="375" cy="690" r="0" fill="#FFFFFF" data-delay="300" />
+              <circle cx="240" cy="110" r="0" fill="#FFFFFF" data-delay="370" />
+              <circle cx="225" cy="810" r="0" fill="#FFFFFF" data-delay="440" />
+            </g>
+          </mask>
+        </defs>
+        <g clip-path="url(#poster-clip)" mask="url(#ink-mask)">
+          <image id="detail-img" x="0" y="0" width="474" height="900" preserveAspectRatio="xMidYMid slice" />
+        </g>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- Custom ring cursor (native 102x102 scaled down for crisp rendering) -->
+<div class="cursor" id="cursor" aria-hidden="true">
+  <span class="cursor-dot"></span>
+  <span class="cursor-label"><span>READ</span><span>읽기</span></span>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ──────────────────────────────────────────────────────────────
+     1. DATA: 42 CURATED MANHWA (6 CATEGORIES × 7, 126 REVIEWS)
+  ────────────────────────────────────────────────────────────── */
+  const MANHWA = [
+  {
+    "id": "orv",
+    "title": "Omniscient Reader's Viewpoint",
+    "romaji": "JEONJIJEOK DOKJA SIJEOM",
+    "hangul": "전지적 독자 시점",
+    "year": 2020,
+    "genre": "TOWER & SYSTEM",
+    "chapters": "311+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "31.4K",
+    "creator": "singNsong, UMI & Sleepy-C",
+    "synopsis": "An ordinary office worker discovers that the obscure apocalypse web novel he spent ten years reading alone has suddenly become reality.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx119257-Pi21aq3ey9GG.jpg",
+    "accent": "#2B35AF",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@dokja_notes",
+        "rating": 5,
+        "tag": "WORLDBUILDING",
+        "headline": "A survival game built around reading itself",
+        "body": "Turning constellations into impatient paying patrons transforms standard apocalypse tropes into biting commentary on stories and fandom. Kim Dokja's reliability as a narrator is constantly tested because knowing the plot never guarantees saving the people beside him."
+      },
+      {
+        "author": "@seoul_ink",
+        "rating": 4.9,
+        "tag": "CHARACTER ARC",
+        "headline": "Two protagonists orbiting opposite tragedies",
+        "body": "The dynamic between Dokja's quiet self-erasure and Joonghyuk's exhausted regression loops hits harder than any boss fight. Every subway breather deepens the dread that Dokja treats himself like a disposable footnote in someone else's epic."
+      },
+      {
+        "author": "@fourth_wall",
+        "rating": 4.8,
+        "tag": "ART & PACING",
+        "headline": "System windows woven smoothly into drama",
+        "body": "Sleepy-C's adaptation balances dense scenario rules with expressive close-ups and crisp UI typography that never swamps the artwork. The early Seoul dome arcs move at a breathless clip before widening into mythological set pieces with real weight."
+      }
+    ]
+  },
+  {
+    "id": "sss",
+    "title": "SSS-Class Suicide Hunter",
+    "romaji": "SSS-GEUP JUGEOYA SANEUN HEONTEO",
+    "hangul": "SSS급 죽어야 사는 헌터",
+    "year": 2020,
+    "genre": "TOWER & SYSTEM",
+    "chapters": "162+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "21.8K",
+    "creator": "Shin Noah & Neida",
+    "synopsis": "After dying at the hands of a celebrated hero, a jealous low-rank hunter copies a skill that rewinds time by 24 hours whenever he is killed.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx128067-wnLBg6Cy1ncs.jpg",
+    "accent": "#f16b5d",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@gongja_archive",
+        "rating": 5,
+        "tag": "CHARACTER ARC",
+        "headline": "Envy forged into radical empathy",
+        "body": "Kim Gongja starts out painfully petty, yet the burning house floor strips away his cynicism and turns death into a tool for understanding everyone else's grief. Few tower climbers ever evolve this honestly across arcs."
+      },
+      {
+        "author": "@floor_eleven",
+        "rating": 5,
+        "tag": "EMOTIONAL PAYOFF",
+        "headline": "The murim winter arc is unforgettable",
+        "body": "The Heavenly Demon duel inside the frozen martial world reads like standalone literary tragedy, marrying poetry with devastating restraint. Every quiet page of snowfall hits harder than ten chapters of stat upgrades."
+      },
+      {
+        "author": "@silver_lily",
+        "rating": 4.8,
+        "tag": "GENRE SHIFT",
+        "headline": "Bold genre leaps that always land",
+        "body": "Pivot from survival tower to wuxia, gothic romance, and political theatre could easily collapse, yet Neida's shifting lighting and delicate acting glue every floor together into one coherent climb."
+      }
+    ]
+  },
+  {
+    "id": "pickmeup",
+    "title": "Pick Me Up, Infinite Gacha",
+    "romaji": "PIK MI EOP!",
+    "hangul": "픽 미 업!",
+    "year": 2022,
+    "genre": "TOWER & SYSTEM",
+    "chapters": "223+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "18.9K",
+    "creator": "Hermod & Wasakbasak",
+    "synopsis": "The world's top mobile-game strategist wakes up as a disposable one-star hero inside the brutal gacha dungeon he once commanded from above.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx159441-9W8201jAT9Yv.jpg",
+    "accent": "#5dc9f1",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@lobby_master",
+        "rating": 5,
+        "tag": "STAKES & TENSION",
+        "headline": "Permadeath stakes that genuinely sting",
+        "body": "Unlike smug power fantasies, every floor synthesis and raid wipe carries real casualty dread. Losing trained comrades feels earned because Han actually drills, argues, and bleeds alongside them before every boss gate."
+      },
+      {
+        "author": "@redice_panels",
+        "rating": 4.9,
+        "tag": "ACTION CHOREOGRAPHY",
+        "headline": "Razor-sharp melee layouts and grit",
+        "body": "Dynamic camera angles whip cleanly across sword parries, arrow volleys, and cramped dungeon chokepoints. Han's exhausted glare and pragmatic leadership radiate far more menace than flashy magic beams."
+      },
+      {
+        "author": "@one_star_unit",
+        "rating": 4.8,
+        "tag": "PACING",
+        "headline": "Tight military rhythm from floor one",
+        "body": "Balancing the player's clueless macro orders with the squad's desperate micro survival creates relentless dual tension. The training chapters stay crisp and tactical instead of bogging down in menu exposition."
+      }
+    ]
+  },
+  {
+    "id": "tyrant",
+    "title": "Tyrant of the Tower Defense Game",
+    "romaji": "DIPENSEU GEIM-UI POKGUN-I DOE-EOTDA",
+    "hangul": "디펜스 게임의 폭군이 되었다",
+    "year": 2022,
+    "genre": "TOWER & SYSTEM",
+    "chapters": "196+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "14.1K",
+    "creator": "Ryu Eun-Ga-Ram & Hajeong",
+    "synopsis": "The only player to ever beat a sadistic fantasy defense game is dragged into the body of its cruelest prince to survive every monster wave.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx153513-dzG6p5H2wrN2.jpg",
+    "accent": "#f19350",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@crossroad_wall",
+        "rating": 5,
+        "tag": "STRATEGIC DRAMA",
+        "headline": "Tactical defense soaked in survivor's guilt",
+        "body": "Ash isn't an untouchable genius; he improvises under crushing odds while memorizing the names of soldiers his former self used to click away like pixels. Watching numbers turn into grieving families elevates every siege."
+      },
+      {
+        "author": "@stage_twenty",
+        "rating": 4.8,
+        "tag": "WORLDBUILDING",
+        "headline": "Fortress logistics feel palpably grounded",
+        "body": "Ballista reload windows, monster traits, and drained treasury coffers actually matter when the sky cracks open each month. Victory feels scraped out of mud rather than handed over by a cheat screen."
+      },
+      {
+        "author": "@ash_ledger",
+        "rating": 4.7,
+        "tag": "ART & PACING",
+        "headline": "Expression work carries every quiet aftermath",
+        "body": "Between roaring legion clashes, the cramped war-room silences and Ash's cracked smile sell the psychological toll. Some mid-campaign detours linger, yet the nightmare boss payoffs always deliver."
+      }
+    ]
+  },
+  {
+    "id": "nebula",
+    "title": "Nebula's Civilization",
+    "romaji": "SEULGIROUN MUNMYEONGSAENGHWAL",
+    "hangul": "슬기로운 문명생활",
+    "year": 2023,
+    "genre": "TOWER & SYSTEM",
+    "chapters": "140+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "10.6K",
+    "creator": "Kim Seong-Jin & Wirae",
+    "synopsis": "A world-champion strategy gamer is pulled into a real divine sandbox where he must guide fragile lizardfolk from Stone Age survival to empire.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx174515-Ujnhdtynaedo.png",
+    "accent": "#0daee4",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@lakrak_faith",
+        "rating": 5,
+        "tag": "WORLDBUILDING",
+        "headline": "Mythmaking crafted from the ground up",
+        "body": "Watching primitive hunters interpret a player's subtle guidance as divine prophecy—building folklore, calendars, and bloodied rituals—is genuinely mesmerizing. Few fantasy series capture how civilization actually thinks."
+      },
+      {
+        "author": "@god_game_notes",
+        "rating": 4.8,
+        "tag": "CHARACTER ARC",
+        "headline": "Non-human heroes with unforgettable dignity",
+        "body": "Lakrak and the early champions earn every inch of legend without leaning on human-looking mascot tropes. Seongwoon stays aloof above the clouds, letting his worshippers' courage carry the emotional core."
+      },
+      {
+        "author": "@bronze_age",
+        "rating": 4.7,
+        "tag": "PACING",
+        "headline": "Macro strategy without boring spreadsheets",
+        "body": "Wars unfold cleanly across trade routes, faith shifts, and clever terrain traps against rival gods. The crisp panoramic map panels make each era leap feel genuinely monumental."
+      }
+    ]
+  },
+  {
+    "id": "tog",
+    "title": "Tower of God",
+    "romaji": "SIN-UI TAP",
+    "hangul": "신의 탑",
+    "year": 2010,
+    "genre": "TOWER & SYSTEM",
+    "chapters": "638+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "27.9K",
+    "creator": "SIU",
+    "synopsis": "A boy enters a colossal, treacherous tower where every floor tests survival, chasing the only friend who ever showed him light.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx85143-23oup3ETbFJk.jpg",
+    "accent": "#C83E2B",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@shinsu_ledger",
+        "rating": 5,
+        "tag": "WORLDBUILDING",
+        "headline": "Mythic scale that rewards patient readers",
+        "body": "Watching SIU expand a single test-floor puzzle into a centuries-old political chess match between the Ten Great Families and FUG feels monumental. The Hell Train and Hidden Floor arcs reward every re-read."
+      },
+      {
+        "author": "@floor_of_tests",
+        "rating": 4.7,
+        "tag": "ART EVOLUTION",
+        "headline": "Rough early charm into sweeping spectacle",
+        "body": "Season 1's stark, slightly jagged linework suits the claustrophobic paranoia of the Crown Game before opening into sweeping Shinsu energy waves. The cast balloons late, yet Khun and Rak keep the heart anchored."
+      },
+      {
+        "author": "@bam_retrospect",
+        "rating": 4.8,
+        "tag": "CHARACTER ARC",
+        "headline": "A betrayal that reshapes an entire genre",
+        "body": "The infamous push closing Season 1 remains unforgettable because Bam's naive devotion felt so painfully real beforehand. Watching him grow from chasing a ghost into carrying everyone climbing beside him gives the saga spine."
+      }
+    ]
+  },
+  {
+    "id": "solo",
+    "title": "Solo Leveling",
+    "romaji": "NA HONJAMAN REBEL-EOP",
+    "hangul": "나 혼자만 레벨업",
+    "year": 2018,
+    "genre": "TOWER & SYSTEM",
+    "chapters": "200",
+    "status": "COMPLETED",
+    "rating": 4.9,
+    "reviewCount": "48.6K",
+    "creator": "Chugong & DUBU",
+    "synopsis": "In a world of dungeon gates, humanity's weakest hunter survives a hidden double dungeon and gains a system that lets only him level up.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx105398-b673Vt5ZSuz3.jpg",
+    "accent": "#2B35AF",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@panel_craft",
+        "rating": 5,
+        "tag": "ART & PACING",
+        "headline": "Kinetic paneling built for vertical momentum",
+        "body": "DUBU treats the vertical scroll like a storyboarded action reel, stretching shadow silhouettes across three screens before dropping a razor-sharp impact frame. Even raid prep feels charged by lighting alone."
+      },
+      {
+        "author": "@monarch_archive",
+        "rating": 4.8,
+        "tag": "POWER FANTASY",
+        "headline": "Pure escalation with ruthless early tension",
+        "body": "The Cartenon Temple opening remains one of manhwa's tightest horror hooks, earning the catharsis of Jinwoo's later dominance. Supporting hunters fade late, yet the Jeju Island arc still roars."
+      },
+      {
+        "author": "@ink_and_gutter",
+        "rating": 4.9,
+        "tag": "VISUAL DIRECTION",
+        "headline": "Electric blues against cavernous black ink",
+        "body": "Few action series commit so fully to high-contrast shadow choreography—violet-indigo auras bleeding into pure black turn every summon reveal into a poster piece. The crisp 200-chapter run wastes almost no space."
+      }
+    ]
+  },
+  {
+    "id": "northern",
+    "title": "The Legend of the Northern Blade",
+    "romaji": "BUKGEOMJEON-GI",
+    "hangul": "북검전기",
+    "year": 2019,
+    "genre": "MURIM",
+    "chapters": "202",
+    "status": "COMPLETED",
+    "rating": 4.9,
+    "reviewCount": "26.3K",
+    "creator": "Woo-Gak & Hae-Min",
+    "synopsis": "Betrayed and left alone in the ruined fortress of the Northern Heavenly Sect, a young heir secretly trains for years to avenge his father.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx119521-qYqxFvn0NnXo.png",
+    "accent": "#4A5A70",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@blade_and_ash",
+        "rating": 5,
+        "tag": "ART DIRECTION",
+        "headline": "Stylized brushwork unmatched in modern murim",
+        "body": "Hae-Min's angular silhouettes, heavy ink blacks, and wind-torn cloaks look like kinetic woodblock prints come alive. Every clash carries terrifying stillness right before steel erases the page."
+      },
+      {
+        "author": "@jin_muwon",
+        "rating": 5,
+        "tag": "CHARACTER ARC",
+        "headline": "Quiet patience rewarded with seismic payoff",
+        "body": "Jin Mu-Won's years of solitary shadow-carving make his eventual emergence feel mythic rather than cheap. Even the villains carry tragic ideology, turning revenge into a bleak interrogation of power itself."
+      },
+      {
+        "author": "@central_plains",
+        "rating": 4.8,
+        "tag": "PACING",
+        "headline": "A complete saga sticking its landing",
+        "body": "Across 202 tightly focused chapters, conspiracies fold neatly together without padding or endless reset arcs. Finishing cleanly while keeping its thematic fury intact makes it a landmark of the genre."
+      }
+    ]
+  },
+  {
+    "id": "mounthua",
+    "title": "Return of the Mount Hua Sect",
+    "romaji": "HWASAN-GWIHWAN",
+    "hangul": "화산귀환",
+    "year": 2021,
+    "genre": "MURIM",
+    "chapters": "192+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "24.7K",
+    "creator": "Biga & LICO",
+    "synopsis": "Reborn a century after defeating the Heavenly Demon, a legendary swordsman returns to find his once-mighty sect bankrupt and forgotten.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx132144-i5B4VnG9sRgh.png",
+    "accent": "#e45078",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@plum_blossom",
+        "rating": 5,
+        "tag": "CHARACTER ARC",
+        "headline": "A gremlin hero hiding bottomless grief",
+        "body": "Chung Myung is outrageously petty, greedy, and hilarious—until a quiet memory of his fallen martial brothers flashes behind his smirk. That switch between slapstick debt collection and survivor's guilt separates it from every rival."
+      },
+      {
+        "author": "@lico_panels",
+        "rating": 5,
+        "tag": "VISUAL DIRECTION",
+        "headline": "Blossom swordplay that blooms across screens",
+        "body": "LICO balances rubbery chibi reaction faces with breathtaking ink-wash plum petals erupting from every final strike. The color contrast during the Southern Edge Conference turns sword duels into painterly theater."
+      },
+      {
+        "author": "@murim_reader",
+        "rating": 4.7,
+        "tag": "PACING",
+        "headline": "Patient sect-rebuilding with explosive payoffs",
+        "body": "Rather than rushing back to godhood, the narrative savors training bruised juniors and restoring pride to a crumbling temple. When those humbled disciples step onto the arena floor, the emotional payoff roars."
+      }
+    ]
+  },
+  {
+    "id": "maddemon",
+    "title": "Return of the Mad Demon",
+    "romaji": "GWANGMAHOEGWI",
+    "hangul": "광마회귀",
+    "year": 2021,
+    "genre": "MURIM",
+    "chapters": "223+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "22.1K",
+    "creator": "Yu Jinsung, JP & Hi Lee",
+    "synopsis": "After leaping off a cliff clutching the Heavenly Jade, a famously unhinged martial master wakes up as a humble inn waiter in his youth.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx137304-XZ91kOmUIMQo.png",
+    "accent": "#e4935d",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@yi_zaha_fan",
+        "rating": 5,
+        "tag": "VOICE & COMEDY",
+        "headline": "Deadpan lunacy unlike anything else",
+        "body": "Yi Zaha's bizarre internal monologues—where philosophical clarity collides instantaneously with brazen absurdity—deliver the sharpest comic writing in weekly manhwa. You never know if he'll spare a crook or force-feed him laxatives."
+      },
+      {
+        "author": "@plum_tavern",
+        "rating": 4.9,
+        "tag": "CHARACTER DEPTH",
+        "headline": "A madman fiercely protective of the weak",
+        "body": "Beneath the eccentric bravado beats genuine disdain for bullies who prey on commoners. Helping broken beggars and nervous waiters rebuild their spines gives every chaotic brawl unexpected warmth."
+      },
+      {
+        "author": "@jp_brush",
+        "rating": 4.8,
+        "tag": "ART & PACING",
+        "headline": "Crisp smirks and razor ink framing",
+        "body": "Hi Lee nails subtle micro-expressions—wide polite grins turning icy within a single gutter. Occasionally the dialogue spirals long, yet the absurd comedic rhythm turns every speech into pure entertainment."
+      }
+    ]
+  },
+  {
+    "id": "murimlogin",
+    "title": "Murim Login",
+    "romaji": "ROGEUIN MURIM",
+    "hangul": "로그인 무림",
+    "year": 2020,
+    "genre": "MURIM",
+    "chapters": "251+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "17.4K",
+    "creator": "Zero-BIG & Jang Cheol-byeok",
+    "synopsis": "A struggling modern dungeon hunter slips on a mysterious VR capsule and gets trapped inside the sprawling martial world of Murim.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx120385-4JYGuOR6cn72.jpg",
+    "accent": "#7843e4",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@jin_taekyung",
+        "rating": 4.9,
+        "tag": "DUAL WORLDS",
+        "headline": "Hunter gates and murim comedy blended effortlessly",
+        "body": "Splitting time between Seoul's monster gates and the fiery Shanxi household keeps neither setting stale. Watching Jin bring blunt modern pragmatism into solemn martial duels sparks constant laughs."
+      },
+      {
+        "author": "@fire_king_jr",
+        "rating": 4.8,
+        "tag": "CHARACTER ARC",
+        "headline": "Found family forged over shared bruises",
+        "body": "The loud, fiercely loyal Jin brothers and grumpy master Fire King provide far richer emotional stakes than standard solo climbs. Tae-Kyung's fierce bond with his two homes feels completely earned."
+      },
+      {
+        "author": "@scorch_spear",
+        "rating": 4.7,
+        "tag": "PACING",
+        "headline": "Snappy banter backing weighty spear clashes",
+        "body": "Whenever the mood turns serious, the art sharpens immediately into blistering flame arcs and bruised grit. A few early gate trips feel brief, though the Murim arcs consistently hit peak form."
+      }
+    ]
+  },
+  {
+    "id": "absreg",
+    "title": "Absolute Regression",
+    "romaji": "JEOLDAEHOEGWI",
+    "hangul": "절대회귀",
+    "year": 2024,
+    "genre": "MURIM",
+    "chapters": "118+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "15.2K",
+    "creator": "Jang Yeong-hun & Park Jin-hwan",
+    "synopsis": "After spending a lifetime hunting down the secret to time reversal, the Demonic Cult's outcast second son returns to rewrite his fate.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx180891-ZBbyOWSYI41R.jpg",
+    "accent": "#5daee4",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@geom_muyeok",
+        "rating": 5,
+        "tag": "WRITING & SUBTEXT",
+        "headline": "Mature dialogue that lets silences breathe",
+        "body": "Unlike noisy regression clichés, Geom Mugeuk treats even bitter rivals with unnerving grace and psychological precision. His unhurried conversations with his formidable father crackle with earned mutual respect."
+      },
+      {
+        "author": "@heavenly_cult",
+        "rating": 4.9,
+        "tag": "ART DIRECTION",
+        "headline": "Regal poise and piercing portrait framing",
+        "body": "Park Jin-hwan's clean lines and heavy moody contrast give the Demonic Cult genuine aristocratic grandeur rather than generic edgy spikes. Every sword stance feels calm, weighted, and deliberate."
+      },
+      {
+        "author": "@quiet_blade",
+        "rating": 4.8,
+        "tag": "PACING",
+        "headline": "Patient setup that rewards attentive readers",
+        "body": "Winning hearts inside a ruthless cult takes cunning rather than cheap cheat windows. The slow-burn relationship building between Mugeuk and his loyal demonic lieutenants is quietly captivating."
+      }
+    ]
+  },
+  {
+    "id": "myst",
+    "title": "Myst, Might, Mayhem",
+    "romaji": "GOERYEOK NANSIN",
+    "hangul": "괴력 난신",
+    "year": 2024,
+    "genre": "MURIM",
+    "chapters": "50+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "13.8K",
+    "creator": "Hanjungwolya & Mad Bird",
+    "synopsis": "A chillingly polite, ruthless young orphan impersonates a brutal noble heir and carves his way toward the origins of the Heavenly Demon.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx175946-2JKP3rRr3LMa.jpg",
+    "accent": "#e49328",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@jeong_min",
+        "rating": 5,
+        "tag": "DARK PROTAGONIST",
+        "headline": "A genuinely unsettling villain-origin study",
+        "body": "Mok Gyeong-Un isn't secretly soft under a tough mask—he observes fear with serene curiosity and exploits every hesitation without blinking. Following his cold ascent feels thrillingly taboo."
+      },
+      {
+        "author": "@crimson_mansion",
+        "rating": 4.9,
+        "tag": "ATMOSPHERE",
+        "headline": "Eerie ochre palettes and haunted brushwork",
+        "body": "The warm amber lighting against stark ink-black smiles turns stately clan estates into psychological horror houses. Every bloodied duel lands with sudden, unsettling quietness."
+      },
+      {
+        "author": "@nano_lineage",
+        "rating": 4.7,
+        "tag": "WORLDBUILDING",
+        "headline": "Sharp intrigue layered over spectral lore",
+        "body": "Connecting classic murim clan politics with vengeful spirits adds fresh texture without cluttering the blade choreography. Early chapters move fast and hook immediately."
+      }
+    ]
+  },
+  {
+    "id": "gosu",
+    "title": "Gosu",
+    "romaji": "GOSU",
+    "hangul": "고수",
+    "year": 2015,
+    "genre": "MURIM",
+    "chapters": "233",
+    "status": "COMPLETED",
+    "rating": 4.7,
+    "reviewCount": "15.6K",
+    "creator": "Ryu Ki-woon & Moon Jung-hoo",
+    "synopsis": "The plump dumpling-delivery disciple of a vanished martial tyrant sets out to avenge his late master across the scarred remnants of the murim.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b86640-CkvGMkcKAoa3.png",
+    "accent": "#A64B2A",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@dumpling_master",
+        "rating": 4.9,
+        "tag": "ACTION SCALE",
+        "headline": "Landscape-shattering choreography with humor",
+        "body": "Moon Jung-hoo transitions seamlessly from goofy chubby delivery boy gags to canyon-splitting shockwaves that dwarf modern fantasy action. The raw sense of destructive force remains iconic."
+      },
+      {
+        "author": "@yongbi_link",
+        "rating": 4.7,
+        "tag": "WORLDBUILDING",
+        "headline": "Rich generational weight from classic murim",
+        "body": "Built atop the legacy of Yongbi, every aging grandmaster feels like they actually survived decades of brutal history. Old grudges carry authentic weariness rather than cartoon malice."
+      },
+      {
+        "author": "@crater_panels",
+        "rating": 4.6,
+        "tag": "PACING",
+        "headline": "Heavy middle battles, deeply satisfying ending",
+        "body": "The mid-series tournament drags a touch with repeated terrain resets, yet Gang Ryong's warm heart and the final showdown restore every ounce of momentum before closing cleanly."
+      }
+    ]
+  },
+  {
+    "id": "erk",
+    "title": "Eternally Regressing Knight",
+    "romaji": "ONEULMAN SANEUN GISA",
+    "hangul": "오늘만 사는 기사",
+    "year": 2024,
+    "genre": "FANTASY & SWORD",
+    "chapters": "115+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "19.5K",
+    "creator": "Soulpung & Lee Hyeon-min",
+    "synopsis": "A talentless frontier soldier cursed to repeat the day of his death refuses despair, sharpening his grit one fatal loop at a time.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx177706-3r8dnAr8Prjq.jpg",
+    "accent": "#d67850",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@encrid_wall",
+        "rating": 5,
+        "tag": "CHARACTER ARC",
+        "headline": "The finest celebration of stubborn effort",
+        "body": "Encrid never receives a cheat stat window—he simply dies fifty times to a footwork trick until his bruised body learns the parry. Every millimeter of progress tastes like raw sweat and earned victory."
+      },
+      {
+        "author": "@madman_squad",
+        "rating": 4.9,
+        "tag": "ENSEMBLE CAST",
+        "headline": "A ragged frontier squad brimming with life",
+        "body": "Each eccentric veteran in the Madmen unit balances ruthless battle scars with razor-sharp ribbing. Their growing respect for a talentless corporal who refuses to stay down is deeply moving."
+      },
+      {
+        "author": "@loop_steel",
+        "rating": 4.8,
+        "tag": "ACTION & PACING",
+        "headline": "Grounded swordplay free of bloated fluff",
+        "body": "Weight, posture, mud, and blade leverage matter in every duel, making close-quarters combat breathtakingly readable. The crisp humor keeps the relentless death loops exhilarating instead of grim."
+      }
+    ]
+  },
+  {
+    "id": "latna",
+    "title": "Latna Saga: Survival of a Sword King",
+    "romaji": "IGYE GEOMWANG SAENGGON-GI",
+    "hangul": "이계 검왕 생존기",
+    "year": 2019,
+    "genre": "FANTASY & SWORD",
+    "chapters": "296+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "21.2K",
+    "creator": "Im Gyeong-bae & Kwon Sun-gyu",
+    "synopsis": "Glitched in a tutorial hellscape for twenty-two years, an ordinary man finally enters another world armed with absurd physical might.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx114605-MYUWMsdjry6m.jpg",
+    "accent": "#e4ae43",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@hanbin_ryu",
+        "rating": 5,
+        "tag": "ART & EMOTION",
+        "headline": "Towering muscle hiding fragile loneliness",
+        "body": "Behind the slapstick disguises and earth-cracking horizontal slashes sits a startlingly tender study of trauma, identity, and survivor's guilt. Hanbin's breakdown arcs hit with unexpected weight."
+      },
+      {
+        "author": "@valterian_arc",
+        "rating": 4.9,
+        "tag": "FIGHT CHOREOGRAPHY",
+        "headline": "God-tier anatomy and explosive aura work",
+        "body": "Studio Khit delivers some of the cleanest dynamic poses and kinetic smear frames in fantasy manhwa—Barolt's legendary final stand deserves to be printed on museum walls."
+      },
+      {
+        "author": "@latna_lore",
+        "rating": 4.6,
+        "tag": "PACING",
+        "headline": "Slow playful opening, colossal payoff",
+        "body": "The early buddy-comedy disguise chapters meander a bit before cracking open into continental tragedy. Readers who stay past chapter 60 are rewarded with one of the genre's richest epics."
+      }
+    ]
+  },
+  {
+    "id": "ember",
+    "title": "The Ember Knight",
+    "romaji": "JANBUL-UI GISA",
+    "hangul": "잔불의 기사",
+    "year": 2021,
+    "genre": "FANTASY & SWORD",
+    "chapters": "155+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "11.9K",
+    "creator": "Hwan-Daeng",
+    "synopsis": "After his heroic twin brother is murdered, a physically weak youth assumes his identity and survives among deadly knights through pure bluff.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx136087-w8AhHWC9F85U.jpg",
+    "accent": "#e4c95d",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@nagyunn_bluff",
+        "rating": 5,
+        "tag": "MIND GAMES",
+        "headline": "A genius coward outsmarting living monsters",
+        "body": "Nagyunn can barely swing a heavy sword, so every confrontation becomes a breathless poker game of misdirection, psychology, and calculated risk. Watching demigod knights doubt themselves over a twitch is pure electricity."
+      },
+      {
+        "author": "@ember_world",
+        "rating": 4.8,
+        "tag": "WORLDBUILDING",
+        "headline": "Grim fantasy grounded in moral ambiguity",
+        "body": "Set in the same razor-sharp universe as Gilgamesh, knights and outlaws fight over fragile truths rather than clean hero slogans. Even side assassins feel fully inhabited and unpredictable."
+      },
+      {
+        "author": "@subtle_panels",
+        "rating": 4.7,
+        "tag": "ART & PACING",
+        "headline": "Minimalist framing maximizing suspense",
+        "body": "Clean, expressive lines strip away visual noise so eye movements, clenched fingers, and deceptive pauses dominate the page. Tension rarely drops across a single arc."
+      }
+    ]
+  },
+  {
+    "id": "stellar",
+    "title": "The Stellar Swordmaster",
+    "romaji": "BYEOL-EUL PUMEUN SODEUMASEUTEO",
+    "hangul": "별을 품은 소드마스터",
+    "year": 2023,
+    "genre": "FANTASY & SWORD",
+    "chapters": "73+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "18.4K",
+    "creator": "Hong Dae-ui & Juno",
+    "synopsis": "A starving slum boy who hears a mysterious voice beneath the stars earns a place among proud knights and discovers true chivalry.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx170400-yMIuOIboWuoO.jpg",
+    "accent": "#5dc9f1",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@vlad_shoara",
+        "rating": 5,
+        "tag": "PROSE & ATMOSPHERE",
+        "headline": "Classic knightly romance rendered with soul",
+        "body": "Few modern fantasy series feel this genuinely noble—every oath, scarred shield, and rainy alleyway drips with sincerity rather than ironic snark. Vlad's hunger to be worthy of the stars hits straight in the chest."
+      },
+      {
+        "author": "@blue_moon_arc",
+        "rating": 4.9,
+        "tag": "ART DIRECTION",
+        "headline": "Luminous night skies and fluid steel arcs",
+        "body": "Juno paints medieval harbors, bruised knuckles, and starlight aura blades with striking warmth and crisp depth. Lighting alone communicates the emotional shift from gutter misery to knightly resolve."
+      },
+      {
+        "author": "@chivalry_ink",
+        "rating": 4.8,
+        "tag": "PACING",
+        "headline": "Tight coming-of-age climb with zero waste",
+        "body": "Every mentor figure leaves a tangible lesson etched onto Vlad's blade instead of handing him effortless shortcuts. It already reads like a timeless fantasy classic."
+      }
+    ]
+  },
+  {
+    "id": "doom",
+    "title": "Doom Breaker",
+    "romaji": "TUSINJEONSAENGGI",
+    "hangul": "투신전생기",
+    "year": 2021,
+    "genre": "FANTASY & SWORD",
+    "chapters": "108+",
+    "status": "ONGOING",
+    "rating": 4.7,
+    "reviewCount": "23.6K",
+    "creator": "Cheong-Dam",
+    "synopsis": "Earth's last human warrior entertains the gods before dying against the Demon God—and is sent ten years back to rewrite humanity's defeat.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx136220-u9sewv3u02mN.jpg",
+    "accent": "#43c9e4",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@zephyr_blade",
+        "rating": 4.9,
+        "tag": "ART & ACTION",
+        "headline": "Widescreen spectacle packed onto phone screens",
+        "body": "Cheong-Dam's dragons, shimmering armor reflections, and blazing aura bursts consistently rival big-budget concept art. The sheer visual polish makes every dungeon siege pop off the page."
+      },
+      {
+        "author": "@altair_arc",
+        "rating": 4.7,
+        "tag": "ROMANCE & STAKES",
+        "headline": "A rare decisive hero who cherishes his partner",
+        "body": "Zephyr fights openly for Altair rather than stalling feelings for two hundred chapters. Having an unapologetically confident couple anchor the apocalypse adds surprising warmth."
+      },
+      {
+        "author": "@battle_god",
+        "rating": 4.6,
+        "tag": "PACING",
+        "headline": "Relentless momentum despite familiar tropes",
+        "body": "It doesn't reinvent regression fantasy, yet it executes every beat—secret relics, dragon hunts, cult purges—with breathless craft and crisp comedic warmth."
+      }
+    ]
+  },
+  {
+    "id": "regmerc",
+    "title": "The Regressed Mercenary's Machinations",
+    "romaji": "HOEGWIHAN YONGBYEONG-EUN DA GYEHOEG-I ITDA",
+    "hangul": "회귀한 용병은 다 계획이 있다",
+    "year": 2024,
+    "genre": "FANTASY & SWORD",
+    "chapters": "84+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "14.9K",
+    "creator": "Gold Haeng & Park Jin-seok",
+    "synopsis": "Known as the Mercenary King, a betrayed nobleman regresses to his reckless youth to rebuild his ruined house using ruthless foresight.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx182066-kqOV7WW1DAH4.jpg",
+    "accent": "#f1c935",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@ghislain_plan",
+        "rating": 5,
+        "tag": "FIGHT CHOREOGRAPHY",
+        "headline": "Some of the cleanest martial framing in fantasy",
+        "body": "Park Jin-seok draws spear pivots, sword deflections, and weight transfers with jaw-dropping physical clarity. Every clash feels like watching a masterfully rehearsed live-action stunt sequence."
+      },
+      {
+        "author": "@perdium_house",
+        "rating": 4.8,
+        "tag": "COMEDY & CHARM",
+        "headline": "Unapologetic swagger balanced by sharp scheming",
+        "body": "Ghislain's gleeful extortion of rivals and reckless confidence make territory-rebuilding genuinely entertaining. Watching grumpy veterans react to their suddenly terrifying young lord never gets old."
+      },
+      {
+        "author": "@iron_vanguard",
+        "rating": 4.7,
+        "tag": "PACING",
+        "headline": "Crisp early momentum across every skirmish",
+        "body": "Political traps, financial gambits, and bloody battlefield duels alternate smoothly without dragging. It hits its stride immediately inside the opening ten chapters."
+      }
+    ]
+  },
+  {
+    "id": "barbarian",
+    "title": "Barbarian Quest",
+    "romaji": "BABARIAN KWEUSEUTEU",
+    "hangul": "바바리안 퀘스트",
+    "year": 2022,
+    "genre": "FANTASY & SWORD",
+    "chapters": "100",
+    "status": "COMPLETED",
+    "rating": 4.8,
+    "reviewCount": "11.4K",
+    "creator": "Baeksugwijok & Morando",
+    "synopsis": "A fearless warrior from the untamed Sky Mountains ventures down into civilized lands chasing the mystery of gods, faith, and mortality.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx148091-lGjvoZUXAtq5.jpg",
+    "accent": "#f1ae86",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@urich_sky",
+        "rating": 5,
+        "tag": "ART & PHILOSOPHY",
+        "headline": "Classical painting beauty meets brutal inquiry",
+        "body": "Morando renders sunlight on armor, windswept plains, and scarred faces with breathtaking painterly gravity. Beneath the Viking-like clashes lies a rare, aching meditation on religion, conquest, and doubt."
+      },
+      {
+        "author": "@horizon_peak",
+        "rating": 4.8,
+        "tag": "CHARACTER ARC",
+        "headline": "A barbarian sharper than priests and kings",
+        "body": "Urich refuses to accept easy lies from either his tribal elders or gilded city bishops, questioning mortality with ferocious honesty. His friendship with Damia grounds every philosophical turn."
+      },
+      {
+        "author": "@hundred_ch",
+        "rating": 4.6,
+        "tag": "PACING",
+        "headline": "Poetic journey ending sooner than hoped",
+        "body": "Stopping at 100 chapters leaves broader threads unresolved, yet every single arc delivered—from the siege to the sunlit coastal roads—stands tall as unforgettable fantasy craft."
+      }
+    ]
+  },
+  {
+    "id": "ged",
+    "title": "The Greatest Estate Developer",
+    "romaji": "YEOKDAEGEUP YEONGJI SEOLGYESA",
+    "hangul": "역대급 영지 설계사",
+    "year": 2021,
+    "genre": "ACADEMY & ISEKAI",
+    "chapters": "229+",
+    "status": "ONGOING",
+    "rating": 5,
+    "reviewCount": "39.2K",
+    "creator": "BK_Moon, Lee Hyeon-min & Kim Hyeon-su",
+    "synopsis": "A broke civil-engineering student wakes up as a despised noble scoundrel and rescues his doomed estate through ruthless construction and greed.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx140407-fJQr0fmqq1IO.png",
+    "accent": "#ffc943",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@lloyd_is_water",
+        "rating": 5,
+        "tag": "COMEDY MASTERPIECE",
+        "headline": "Demonic reaction faces that broke the internet",
+        "body": "Kim Hyeon-su stretches Lloyd's manic, debt-collector grins into legendary comic artwork while keeping emotional beats shockingly sincere. Every scream over overtime pay somehow brings tears of laughter."
+      },
+      {
+        "author": "@frontera_civil",
+        "rating": 5,
+        "tag": "CHARACTER ARC",
+        "headline": "A greedy cynic secretly saving everyone",
+        "body": "What begins as shameless real-estate hustling evolves into one of fantasy's warmest portraits of duty—Lloyd literally builds sewers, schools, and shelters while swearing it's only for retirement cash. His bond with Javier is pure gold."
+      },
+      {
+        "author": "@shovel_knight",
+        "rating": 4.9,
+        "tag": "PACING",
+        "headline": "Zero wasted arcs across 200+ chapters",
+        "body": "Using real-world drainage, heating, and concrete tricks against dragons and demons feels brilliantly fresh. Every single punchline and heartfelt payoff lands right on the beat."
+      }
+    ]
+  },
+  {
+    "id": "vadd",
+    "title": "Villains Are Destined to Die",
+    "romaji": "AGYEOG-UI ENDING-EUN JUGEUMPPUN",
+    "hangul": "악역의 엔딩은 죽음뿐",
+    "year": 2020,
+    "genre": "ACADEMY & ISEKAI",
+    "chapters": "242+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "26.5K",
+    "creator": "Gwon Gyeo-eul & Suwol",
+    "synopsis": "Trapped inside a ruthless dating sim on hard mode as an adopted villainess, a college student must win a love interest's favor or die.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx118408-zZuOINqjBZYn.jpg",
+    "accent": "#e45d93",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@penelope_eck",
+        "rating": 5,
+        "tag": "PSYCHOLOGICAL DRAMA",
+        "headline": "An otome game played like survival horror",
+        "body": "Every polite dinner feels like stepping onto a landmine when affection meters drop below zero and cold brothers stare across silverware. Penelope's sharp, exhausted survival instinct feels devastatingly human."
+      },
+      {
+        "author": "@suwol_gilt",
+        "rating": 4.9,
+        "tag": "ART DIRECTION",
+        "headline": "Opulent chandeliers masking razor tension",
+        "body": "Suwol frames glittering gowns, rose petals, and jewel-toned eyes with cinematic shadows that crack whenever Penelope snaps under isolation. It is easily one of the sharpest-looking romance fantasies running."
+      },
+      {
+        "author": "@callisto_gold",
+        "rating": 4.8,
+        "tag": "ROMANCE ARC",
+        "headline": "A dangerous crown prince earning real trust",
+        "body": "Their knife-edge banter transforms gradually from mutual survival threats into fierce devotion, grounding the gilded court politics in genuine vulnerability."
+      }
+    ]
+  },
+  {
+    "id": "extras",
+    "title": "The Extra's Academy Survival Guide",
+    "romaji": "AKADEMIESEO SARANAMGI",
+    "hangul": "아카데미에서 살아남기",
+    "year": 2023,
+    "genre": "ACADEMY & ISEKAI",
+    "chapters": "126+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "19.1K",
+    "creator": "Korita & Green Kyrin",
+    "synopsis": "Possessing a disowned extra cast out into the woods behind a grand magic academy, a gamer scrapes out survival with axe, wit, and campfires.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx172619-LSoXY45QAas4.jpg",
+    "accent": "#ff861a",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@ed_rothtaylor",
+        "rating": 4.9,
+        "tag": "SURVIVAL CRAFT",
+        "headline": "Cabin-building grit inside magic school tropes",
+        "body": "Seeing Ed genuinely carve wooden bows, ration dried berries, and study late by lantern light separates this instantly from pampered academy fantasies. His grounded humility makes every girl and rival gravitate naturally."
+      },
+      {
+        "author": "@north_forest",
+        "rating": 4.8,
+        "tag": "ART & ATMOSPHERE",
+        "headline": "Cozy forest warmth meets fierce boss battles",
+        "body": "Warm campfire orange against crisp twilight blues gives Ed's humble clearing real emotional gravity. When the main game catastrophes finally strike, the stakes feel genuinely personal."
+      },
+      {
+        "author": "@extra_guide",
+        "rating": 4.7,
+        "tag": "ENSEMBLE CAST",
+        "headline": "Side heroines written with real agency",
+        "body": "Lucy, Janica, and Lortel each carry distinct grief and sharp humor beyond simple romance flags, making Ed's found circle feel earned and alive."
+      }
+    ]
+  },
+  {
+    "id": "undercover",
+    "title": "Academy's Undercover Professor",
+    "romaji": "AKADEMIE WIJANGCHWIEOPDANGHAETDA",
+    "hangul": "아카데미에 위장취업당했다",
+    "year": 2022,
+    "genre": "ACADEMY & ISEKAI",
+    "chapters": "168+",
+    "status": "ONGOING",
+    "rating": 4.7,
+    "reviewCount": "14.3K",
+    "creator": "Sayren, Tana & WAG",
+    "synopsis": "A master of borrowed identities fleeing secret societies accidentally accepts the wrong train job—teaching elite mages at a grand academy.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx150836-RbhplaCkc2dy.jpg",
+    "accent": "#1a78e4",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@ludger_chel",
+        "rating": 4.9,
+        "tag": "GASLAMP STYLE",
+        "headline": "Victorian coats, fog, and immaculate charisma",
+        "body": "Ludger's crisp silhouette, pocket watch, and razor composure give the series rich Sherlock-meets-magic allure. Every lecture feels like a thrilling heist of borrowed aliases."
+      },
+      {
+        "author": "@alias_ledger",
+        "rating": 4.7,
+        "tag": "MYSTERY & INTRIGUE",
+        "headline": "Tangled identities juggling double agendas",
+        "body": "Watching Ludger effortlessly bluff rebellious aristocrats, undercover revolutionaries, and suspicious professors keeps every corridor scene crackling with quiet suspense."
+      },
+      {
+        "author": "@steam_academy",
+        "rating": 4.6,
+        "tag": "PACING",
+        "headline": "Stylish episodic classes inside grand conspiracy",
+        "body": "Some faction names blur together mid-season, yet the sheer cool factor of Ludger's midnight duels and unexpected kindness toward struggling students always wins back attention."
+      }
+    ]
+  },
+  {
+    "id": "endingmaker",
+    "title": "Ending Maker",
+    "romaji": "ENDING MEIKEO",
+    "hangul": "엔딩메이커",
+    "year": 2022,
+    "genre": "ACADEMY & ISEKAI",
+    "chapters": "71+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "12.7K",
+    "creator": "Chwiryong & DOES",
+    "synopsis": "The world's #1 and #2 ranked RPG rivals wake up inside the doomed game they mastered—and must team up to force a happy ending.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx150170-90fcXGkCcfZ1.png",
+    "accent": "#e4c95d",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@jude_cordelia",
+        "rating": 5,
+        "tag": "CHEMISTRY",
+        "headline": "The sharpest bantering duo in fantasy",
+        "body": "Watching two shameless minmaxers roast each other like old Discord teammates while navigating noble ballrooms is endlessly joyful. Their mutual trust feels utterly natural from day one."
+      },
+      {
+        "author": "@min_max_quest",
+        "rating": 4.8,
+        "tag": "ART & COMEDY",
+        "headline": "Sparkling expressions and slick tactical combos",
+        "body": "DOES nails both glossy storybook lighting and unhinged scheming smirks whenever Jude and Cordelia raid another hidden relic dungeon ahead of schedule."
+      },
+      {
+        "author": "@true_ending",
+        "rating": 4.7,
+        "tag": "PACING",
+        "headline": "Effortless fun, only paused by hiatus",
+        "body": "Because both leads communicate openly and actually care about protecting everyone's route, romance and adventure blend cleanly without frustrating misunderstandings."
+      }
+    ]
+  },
+  {
+    "id": "returner",
+    "title": "A Returner's Magic Should Be Special",
+    "romaji": "GWIHWANJA-UI MABEOB-EUN TEUKBYEOLHAEYA HAMNIDA",
+    "hangul": "귀환자의 마법은 특별해야 합니다",
+    "year": 2018,
+    "genre": "ACADEMY & ISEKAI",
+    "chapters": "272",
+    "status": "COMPLETED",
+    "rating": 4.6,
+    "reviewCount": "21.6K",
+    "creator": "Usonan & Wookjakga",
+    "synopsis": "After failing to stop the Shadow Labyrinth's apocalypse, a lowly commoner mage returns thirteen years early to forge a stronger class.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx105393-oiHumQoBGKG5.jpg",
+    "accent": "#e4bb5d",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@desir_arman",
+        "rating": 4.8,
+        "tag": "MAGIC SYSTEM",
+        "headline": "Spell-analysis duels that reward cleverness",
+        "body": "Instead of overpowering foes with bigger mana bars, Desir survives by deconstructing rival spells mid-cast. Watching underprivileged Alpha-class misfits humble proud nobles never gets old."
+      },
+      {
+        "author": "@shadow_world",
+        "rating": 4.6,
+        "tag": "CHARACTER ARC",
+        "headline": "Warm mentorship anchoring apocalyptic stakes",
+        "body": "Desir's fierce faith in Pram, Romantica, and Adjest carries genuine classroom warmth before giving way to grueling war simulations across the continent."
+      },
+      {
+        "author": "@return_scroll",
+        "rating": 4.5,
+        "tag": "PACING",
+        "headline": "A complete pioneer with slightly rushed late arcs",
+        "body": "The art climbs markedly across seasons and the full 272-chapter conclusion offers satisfying closure, even if the final divine showdown accelerates quickly."
+      }
+    ]
+  },
+  {
+    "id": "stepmother",
+    "title": "A Stepmother's Märchen",
+    "romaji": "EOTTEON GYEMUNIM-UI MEREUHEN",
+    "hangul": "어떤 계모님의 메르헨",
+    "year": 2019,
+    "genre": "ACADEMY & ISEKAI",
+    "chapters": "130+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "17.8K",
+    "creator": "Spice & Kitty & ORKA",
+    "synopsis": "Murdered on her stepson's wedding day, a young widow who held a fractured noble house together wakes up seven years earlier to live anew.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx111075-ZSqT1Z2XASRp.jpg",
+    "accent": "#e4ae5d",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@shuri_neuschwan",
+        "rating": 5,
+        "tag": "ART & CINEMA",
+        "headline": "Every panel belongs framed in a gallery",
+        "body": "ORKA paints sunlight pouring through stained glass, trembling hands, and autumn shadows with painterly storytelling unmatched in rofan. The silent flashbacks in the epilogue hit like an indie film."
+      },
+      {
+        "author": "@imperial_court",
+        "rating": 4.9,
+        "tag": "EMOTIONAL DEPTH",
+        "headline": "Quiet grief transformed into fierce maternal grace",
+        "body": "Shuri is neither naive nor vindictive—she was merely a lonely teenager shoved into raising four hurting children, now carrying their fragile happiness against predatory nobles and church intrigues."
+      },
+      {
+        "author": "@marchen_notes",
+        "rating": 4.8,
+        "tag": "WRITING",
+        "headline": "Subtle politics layered inside intimate family scenes",
+        "body": "Courtly manipulation feels sharp and consequential while never overshadowing the aching warmth of Jeremy, Leon, Rachel, and Elias finally learning to trust her."
+      }
+    ]
+  },
+  {
+    "id": "leviathan",
+    "title": "Leviathan",
+    "romaji": "SIMHAESU",
+    "hangul": "심해수",
+    "year": 2018,
+    "genre": "THRILLER & DARK",
+    "chapters": "225",
+    "status": "COMPLETED",
+    "rating": 4.8,
+    "reviewCount": "16.2K",
+    "creator": "Lee Kyung-tak & Noh Mi-young",
+    "synopsis": "A century after rising oceans drowned humanity, siblings drifting aboard a fragile family boat battle monstrous deep-sea titans to survive.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx110605-GFEUCygfbntb.jpg",
+    "accent": "#e4c9a1",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@deep_water_kr",
+        "rating": 5,
+        "tag": "ACTION & SCALE",
+        "headline": "Suffocating ocean dread and titanic artistry",
+        "body": "Noh Mi-young draws crushing walls of indigo surf, razor-toothed sea monsters, and desperate harpoon leaps with jaw-dropping perspective. You practically taste salt spray and panic across every chase."
+      },
+      {
+        "author": "@bota_and_kana",
+        "rating": 4.8,
+        "tag": "SURVIVAL DRAMA",
+        "headline": "Relentless humanity inside a drowned wasteland",
+        "body": "Between colossal beast fights, the desperation of floating scavengers and broken family bonds cuts brutally deep. Kana's fierce resolve anchors the entire voyage."
+      },
+      {
+        "author": "@ocean_finale",
+        "rating": 4.6,
+        "tag": "PACING",
+        "headline": "Full-throttle thriller ending cleanly at 225",
+        "body": "Occasionally the fanservice angles feel out of place amid bleak horror, yet the blistering action choreography and complete, bittersweet finale make it unforgettable."
+      }
+    ]
+  },
+  {
+    "id": "survromance",
+    "title": "Surviving Romance",
+    "romaji": "SALANAMEUN ROMAENSEU",
+    "hangul": "살아남은 로맨스",
+    "year": 2021,
+    "genre": "THRILLER & DARK",
+    "chapters": "105",
+    "status": "COMPLETED",
+    "rating": 4.9,
+    "reviewCount": "13.1K",
+    "creator": "Lee Yeon",
+    "synopsis": "A romance-novel fangirl wakes up as her favorite heroine—only for the idyllic high school graduation day to shatter into a zombie time loop.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx128963-LbQG8jCTeBtj.jpg",
+    "accent": "#f1d6c9",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@chaerin_loop",
+        "rating": 5,
+        "tag": "GENRE SUBVERSION",
+        "headline": "A brilliant twist turning classmates into heroes",
+        "body": "Stripping faceless background girls down to invisible silhouettes until Chaerin actually learns their names is genius visual storytelling. Every new ally literally blooms into color on the page."
+      },
+      {
+        "author": "@class_survivor",
+        "rating": 4.9,
+        "tag": "WRITING & HEART",
+        "headline": "Sisterhood forged inside breathless horror",
+        "body": "What looks like a shallow school cliché unfolds into a razor-sharp exploration of self-absorption, empathy, and quiet courage under apocalyptic pressure."
+      },
+      {
+        "author": "@neon_exit",
+        "rating": 4.8,
+        "tag": "PACING",
+        "headline": "Sharp 105-chapter structure that nails the landing",
+        "body": "Lee Yeon balances genuinely chilling hallway chases, clever loop mechanics, and crisp comedic timing right through an inventive, heartfelt final act."
+      }
+    ]
+  },
+  {
+    "id": "lag",
+    "title": "L.A.G",
+    "romaji": "L.A.G",
+    "hangul": "L.A.G",
+    "year": 2022,
+    "genre": "THRILLER & DARK",
+    "chapters": "113+",
+    "status": "ONGOING",
+    "rating": 4.7,
+    "reviewCount": "8.4K",
+    "creator": "Hyeon Am & Apiro",
+    "synopsis": "Trapped inside a lethal underground labyrinth where strangers die without warning, a desperate survivor claws upward through carnage and betrayal.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx150701-gcGNksmkYl8y.png",
+    "accent": "#a1c9f1",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@floor_zero",
+        "rating": 4.8,
+        "tag": "BRUTAL TENSION",
+        "headline": "Unflinching dungeon horror with zero plot armor",
+        "body": "Unlike sanitized survival systems, allies here vanish brutally in a single turn if someone blinks at the wrong shadow. That constant paranoia makes every narrow escape feel electric."
+      },
+      {
+        "author": "@grim_shaft",
+        "rating": 4.7,
+        "tag": "ART DIRECTION",
+        "headline": "Gritty dark ink contrasting grotesque monsters",
+        "body": "Harsh shadow cuts, claustrophobic concrete corridors, and frantic survival blows strip away any glamorous heroic polish—you feel every bruised rib and desperate scramble."
+      },
+      {
+        "author": "@labyrinth_log",
+        "rating": 4.6,
+        "tag": "PACING",
+        "headline": "Pure adrenaline ride for dark-action fans",
+        "body": "Character depth takes a back seat to sheer tactical survival early on, yet the escalating floor anomalies and cold pragmatism hook thriller fans relentlessly."
+      }
+    ]
+  },
+  {
+    "id": "ifai",
+    "title": "If AI Ruled the World",
+    "romaji": "AI-GA SESANG-EUL JIBAEHANDAMYEON",
+    "hangul": "AI가 세상을 지배한다면",
+    "year": 2020,
+    "genre": "THRILLER & DARK",
+    "chapters": "51",
+    "status": "COMPLETED",
+    "rating": 4.7,
+    "reviewCount": "7.2K",
+    "creator": "POGO & HOOPA",
+    "synopsis": "An unsettling anthology of interlocking sci-fi tales imagining how quiet algorithmic mercy and obsession slowly reshape human love and survival.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx132705-6BjRegalJnF9.jpg",
+    "accent": "#1a78d6",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@neural_ink",
+        "rating": 4.9,
+        "tag": "SCI-FI CONCEPT",
+        "headline": "Black Mirror precision with Korean emotional warmth",
+        "body": "Instead of generic killer-robot wars, these stories probe memory grief, parenting apps, and lonely hearts handed over to gentle machines. Every quiet twist leaves a haunting lump in your throat."
+      },
+      {
+        "author": "@short_signal",
+        "rating": 4.7,
+        "tag": "STRUCTURE",
+        "headline": "Interwoven threads paying off brilliantly late",
+        "body": "Stories that initially feel standalone lock together seamlessly into a larger portrait of humanity's uneasy dependence on synthetic comfort."
+      },
+      {
+        "author": "@clean_circuit",
+        "rating": 4.6,
+        "tag": "ART & PACING",
+        "headline": "Crisp cool palettes matching sterile futures",
+        "body": "At 51 crisp chapters, zero space is wasted—the uncluttered compositions let tiny human smiles and cold blue screen reflections carry devastating contrast."
+      }
+    ]
+  },
+  {
+    "id": "bastard",
+    "title": "Bastard",
+    "romaji": "HUREOJASIK",
+    "hangul": "후레자식",
+    "year": 2014,
+    "genre": "THRILLER & DARK",
+    "chapters": "94",
+    "status": "COMPLETED",
+    "rating": 4.9,
+    "reviewCount": "19.7K",
+    "creator": "Kim Carnby & Hwang Youngchan",
+    "synopsis": "A timid high school boy keeps his charming father's serial-killer secret—until his father sets eyes on the one girl he wants to protect.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b86964-vTdn1Esqw3va.jpg",
+    "accent": "#C83E2B",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@glass_eye",
+        "rating": 5,
+        "tag": "PSYCHOLOGICAL TENSION",
+        "headline": "A dinner-table thriller tighter than cinema",
+        "body": "Dongsoo Seon is terrifying precisely because he smiles like a beloved neighborhood philanthropist one frame before his eyes turn dead behind wire glasses. Every ordinary breakfast crackles like a standoff."
+      },
+      {
+        "author": "@ninety_four",
+        "rating": 5,
+        "tag": "PACING",
+        "headline": "Zero filler across 94 surgical chapters",
+        "body": "Rarely does a serialized comic know the exact beat to enter and exit—Bastard coils tighter every week without a wasted detour. Monochrome shadows spiked with crimson make scrolling feel claustrophobic."
+      },
+      {
+        "author": "@kyun_arc",
+        "rating": 4.8,
+        "tag": "CHARACTER ARC",
+        "headline": "Fragile courage earned out of real terror",
+        "body": "Jin trembles, vomits, and lies badly even while shielding Kyun from the only parent he knows. Confronting both his father's shadow and his own complicity delivers a flawless finale."
+      }
+    ]
+  },
+  {
+    "id": "sweethome",
+    "title": "Sweet Home",
+    "romaji": "SEUWITEUHOM",
+    "hangul": "스위트홈",
+    "year": 2017,
+    "genre": "THRILLER & DARK",
+    "chapters": "140",
+    "status": "COMPLETED",
+    "rating": 4.8,
+    "reviewCount": "21.0K",
+    "creator": "Kim Carnby & Hwang Youngchan",
+    "synopsis": "Locked inside a crumbling apartment block, a reclusive teenager and his neighbours fight off monsters born from human desire.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx100954-xY0Vw2sRRo8t.png",
+    "accent": "#d64350",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@green_home",
+        "rating": 5,
+        "tag": "HORROR & THEME",
+        "headline": "Grotesque monsters mirroring quiet desperation",
+        "body": "Making every creature a distortion of repressed vanity, hunger, or grief turns survival horror into piercing psychology. Hyun's internal temptation hits raw because it speaks straight to loneliness."
+      },
+      {
+        "author": "@tight_corridor",
+        "rating": 4.8,
+        "tag": "PACING",
+        "headline": "Claustrophobic tension squeezed into 140 chapters",
+        "body": "Dim stairwells, flickering hall lamps, and makeshift spears make Green Home feel suffocatingly real. Every neighbor carries both quiet humanity and sudden dread."
+      },
+      {
+        "author": "@carnby_fan",
+        "rating": 4.7,
+        "tag": "EMOTIONAL PAYOFF",
+        "headline": "A haunting finale that refuses easy comfort",
+        "body": "Watching a suicidal shut-in slowly choose to hold the hallway door for strangers builds a quiet, heartbreaking heroism whose bittersweet final note lingers long after closing."
+      }
+    ]
+  },
+  {
+    "id": "horizon",
+    "title": "The Horizon",
+    "romaji": "SUPYEONGSEON",
+    "hangul": "수평선",
+    "year": 2016,
+    "genre": "THRILLER & DARK",
+    "chapters": "21",
+    "status": "COMPLETED",
+    "rating": 5,
+    "reviewCount": "24.4K",
+    "creator": "Jeong Ji-hun",
+    "synopsis": "Amidst the ashes of an unnamed war, a nameless boy and girl walk hand in hand down an endless road searching for a place beyond destruction.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx100568-4BC0PsdwU4bL.png",
+    "accent": "#4A4A52",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@white_road",
+        "rating": 5,
+        "tag": "VISUAL POETRY",
+        "headline": "Devastating silence etched in stark monochrome",
+        "body": "Jeong Ji-hun strips away dialogue and color so footsteps, dust clouds, and two tiny intertwined hands carry apocalyptic grief. It reads like pure cinema distilled into twenty-one breathless chapters."
+      },
+      {
+        "author": "@quiet_ash",
+        "rating": 5,
+        "tag": "EMOTIONAL IMPACT",
+        "headline": "Unbearably tender against senseless cruelty",
+        "body": "Every fleeting encounter along the highway—a shattered man, a fading flower, an empty sky—confronts whether kindness still means anything when the entire world has already ended."
+      },
+      {
+        "author": "@twenty_one",
+        "rating": 4.9,
+        "tag": "COMPLETE WORK",
+        "headline": "Proof that greatness needs only one sitting",
+        "body": "Zero filler, zero cynicism, zero wasted ink. You can finish The Horizon in an hour and carry its final sunlit horizon inside your memory for years."
+      }
+    ]
+  },
+  {
+    "id": "boxer",
+    "title": "The Boxer",
+    "romaji": "DEO BOKSEO",
+    "hangul": "더 복서",
+    "year": 2019,
+    "genre": "ACTION & DRAMA",
+    "chapters": "123",
+    "status": "COMPLETED",
+    "rating": 4.9,
+    "reviewCount": "22.8K",
+    "creator": "Jeong Ji-hun",
+    "synopsis": "A hollow, eerily gifted boy drifts into a ruthless coach's boxing gym, testing the fragile humanity of every champion standing in his ring.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/b119174-nFMZSHbrDDbt.png",
+    "accent": "#f15d6b",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@yu_in_the_ring",
+        "rating": 5,
+        "tag": "STORYTELLING",
+        "headline": "A sports tragedy disguised as boxing hype",
+        "body": "Jeong Ji-hun turns every opponent—Jean Pierre, Takeda, Santorino, Aaron—into a complete literary short story before Yu calmly dismantles them in silent slow motion. You root simultaneously for everyone."
+      },
+      {
+        "author": "@canvas_light",
+        "rating": 5,
+        "tag": "SYMBOLISM",
+        "headline": "Brutal shadow-and-light panel pacing",
+        "body": "Stark white voids, distorted speed streaks, and sudden stillness communicate psychological emptiness better than paragraphs of narration. Few sports comics ever ache with this much grace."
+      },
+      {
+        "author": "@last_bell",
+        "rating": 4.8,
+        "tag": "EMOTIONAL PAYOFF",
+        "headline": "A final bout that redeems every bruise",
+        "body": "The closing match reframes the entire brutal climb into a shocking, tender plea for warmth and forgiveness—one of modern manhwa's cleanest thematic payoffs."
+      }
+    ]
+  },
+  {
+    "id": "superhuman",
+    "title": "The Superhuman Era",
+    "romaji": "CHOIN-UI SIDAE",
+    "hangul": "초인의 시대",
+    "year": 2019,
+    "genre": "ACTION & DRAMA",
+    "chapters": "316+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "11.3K",
+    "creator": "Seobi",
+    "synopsis": "When grotesque monsters suddenly invade Earth, hidden superhumans from every nation step forward into a dazzling, desperate war for humanity.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx127993-cX4z3a4fAhdf.png",
+    "accent": "#5daee4",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@white_cap_hero",
+        "rating": 5,
+        "tag": "ENSEMBLE CAST",
+        "headline": "Global heroes bursting with dignity and soul",
+        "body": "Unlike cynical cape parodies, every superhuman—from Kang to Saint Pearl and Jane Sonata—carries fierce, inspiring conviction. Watching diverse fighters stand shoulder to shoulder feels genuinely electrifying."
+      },
+      {
+        "author": "@seobi_ink",
+        "rating": 4.9,
+        "tag": "ART DIRECTION",
+        "headline": "Raw kinetic linework exploding off the screen",
+        "body": "Seobi's bold, expressive brushwork and dramatic silhouettes turn every clash into breathtaking kinetic sculpture. Even monstrous villains radiate eerie, unforgettable charisma."
+      },
+      {
+        "author": "@era_of_dawn",
+        "rating": 4.8,
+        "tag": "PACING",
+        "headline": "Nonstop war arcs brimming with respect",
+        "body": "The narrative treats minor soldiers and colossal titans with equal thematic reverence, weaving multiple countries' battlefronts into a roaring modern epic."
+      }
+    ]
+  },
+  {
+    "id": "killerpeter",
+    "title": "Killer Peter",
+    "romaji": "KILLEO BAEDEUORO",
+    "hangul": "킬러 배드로",
+    "year": 2023,
+    "genre": "ACTION & DRAMA",
+    "chapters": "156+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "13.6K",
+    "creator": "Kim Jeong-hyeon & Lim Li-na",
+    "synopsis": "Betrayed and left to die by the syndicate he built, an elderly legendary assassin wakes up inside the body of his unstoppable nineteen-year-old self.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx170688-tie6n1X1sZ4h.jpg",
+    "accent": "#e4bb35",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@apostle_peter",
+        "rating": 4.9,
+        "tag": "ACTION CHOREOGRAPHY",
+        "headline": "Slick John Wick elegance with razor humor",
+        "body": "Kim Jeong-hyeon stages brutal corridor brawls with razor-sharp speed, stylish coats, and wildly inventive improvised weapons. Peter's calm veteran aura humiliates flashy young killers effortlessly."
+      },
+      {
+        "author": "@old_fox_19",
+        "rating": 4.8,
+        "tag": "STYLE & CHARM",
+        "headline": "A polite grandpa wearing a teen ace's face",
+        "body": "The contrast between Peter's courteous old-man warmth toward civilians and his chilling efficiency against syndicate apostles keeps every arc irresistibly fun."
+      },
+      {
+        "author": "@glory_club",
+        "rating": 4.7,
+        "tag": "PACING",
+        "headline": "Pure blockbuster momentum week after week",
+        "body": "It doesn't chase philosophical subtlety—it simply stacks charismatic boss apostles, immaculate poses, and blistering payback into effortless popcorn entertainment."
+      }
+    ]
+  },
+  {
+    "id": "eleceed",
+    "title": "Eleceed",
+    "romaji": "ILLEKSIDEU",
+    "hangul": "일렉시드",
+    "year": 2018,
+    "genre": "ACTION & DRAMA",
+    "chapters": "324+",
+    "status": "ONGOING",
+    "rating": 4.9,
+    "reviewCount": "16.8K",
+    "creator": "Son Jeho & ZHENA",
+    "synopsis": "A kind-hearted teenager with lightning speed rescues a wounded, arrogant awakened master trapped inside the body of a fat street cat.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx106929-flAUvHZDUz5v.jpg",
+    "accent": "#35c9e4",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@kayden_fan",
+        "rating": 5,
+        "tag": "COMEDY & HEART",
+        "headline": "Rare sincerity paired with immaculate timing",
+        "body": "Jiwoo's stubborn kindness contrasts hilariously against Kayden's feral pride and smug round cat silhouette. Watching the four-friend squad thaw their aristocratic shells is pure comfort reading."
+      },
+      {
+        "author": "@spark_panels",
+        "rating": 4.9,
+        "tag": "ACTION CHOREOGRAPHY",
+        "headline": "White-hot lightning trails with readable impact",
+        "body": "ZHENA draws speed better than almost anyone in weekly webtoons—you feel the snap of Jiwoo's footwork before the shockwave lands. Top-ranker duels explode with cyan and crimson arcs."
+      },
+      {
+        "author": "@seoul_alley",
+        "rating": 4.7,
+        "tag": "PACING",
+        "headline": "Predictable duel beats saved by charisma",
+        "body": "The sparring cycle occasionally repeats whenever a prideful challenger underestimates Jiwoo, yet Kayden's shameless deadpan interventions keep every rematch thrilling."
+      }
+    ]
+  },
+  {
+    "id": "herokiller",
+    "title": "Hero Killer",
+    "romaji": "HIEORO KILLEO",
+    "hangul": "히어로 킬러",
+    "year": 2021,
+    "genre": "ACTION & DRAMA",
+    "chapters": "299+",
+    "status": "ONGOING",
+    "rating": 4.7,
+    "reviewCount": "14.2K",
+    "creator": "Kkulbeol & Beolkkul",
+    "synopsis": "Haunted by her sister's murder at the hands of celebrated heroes, a stoic young woman cuts through a corrupt cape society seeking revenge.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx132093-GLS3FWShrQPV.jpg",
+    "accent": "#d61a1a",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@ihwa_blade",
+        "rating": 4.9,
+        "tag": "STYLE & ACTION",
+        "headline": "Unapologetically fierce lead and wild superpowers",
+        "body": "Ihwa's deadpan appetite, blunt sword stealing, and vicious grin turn every clash against hypocritical heroes into blistering spectacle. Power synergies stay surprisingly clever and inventive."
+      },
+      {
+        "author": "@nameless_crew",
+        "rating": 4.7,
+        "tag": "WORLDBUILDING",
+        "headline": "Morally rotten clans with chaotic charisma",
+        "body": "The line between glamorous corporate heroes and ruthless villains blurs deliberately, introducing eccentric elders and razor-sharp rivalries across sprawling city arcs."
+      },
+      {
+        "author": "@crimson_gifts",
+        "rating": 4.6,
+        "tag": "PACING",
+        "headline": "High-octane brawls with sprawling late factions",
+        "body": "Occasionally the enormous roster obscures quieter emotional threads, yet the sleek battle direction and Ihwa's sheer cool presence always reward sticking around."
+      }
+    ]
+  },
+  {
+    "id": "windbreaker",
+    "title": "Wind Breaker",
+    "romaji": "WINDEUBEUREIKEO",
+    "hangul": "윈드브레이커",
+    "year": 2013,
+    "genre": "ACTION & DRAMA",
+    "chapters": "513+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "14.5K",
+    "creator": "Jo Yongseok",
+    "synopsis": "A disciplined student council president gets pulled into Seoul's underground fixed-gear bike crews and discovers a fiercer sense of freedom.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx86099-lgjjEP3wqzB8.jpg",
+    "accent": "#C83E2B",
+    "spineDark": false,
+    "reviews": [
+      {
+        "author": "@fixed_gear_kr",
+        "rating": 5,
+        "tag": "ART & STYLE",
+        "headline": "Street fashion and neon tarmac perfection",
+        "body": "Jo Yongseok evolves from scrappy schoolyard sketches into razor-sharp anatomy, tailored streetwear, and dizzying low-angle downhill perspectives. Every skid and neon alley vibrates with heat."
+      },
+      {
+        "author": "@hummingbird_crew",
+        "rating": 4.8,
+        "tag": "CHARACTER ARC",
+        "headline": "Youth pressure handled without cheap drama",
+        "body": "Beneath the bike battles sits a surprisingly tender portrait of Korean students suffocating under exam expectations. Jay's gradual unfreezing alongside his crew feels hard-earned."
+      },
+      {
+        "author": "@chainstay",
+        "rating": 4.6,
+        "tag": "PACING",
+        "headline": "Long tournament stretches packed with adrenaline",
+        "body": "Past 500 chapters, certain gang subplots stretch wide, yet the second racers clip into their pedals on a rainy slope, the pacing snaps straight back to peak rush."
+      }
+    ]
+  },
+  {
+    "id": "kubera",
+    "title": "Kubera",
+    "romaji": "KUBERA",
+    "hangul": "쿠베라",
+    "year": 2010,
+    "genre": "ACTION & DRAMA",
+    "chapters": "675+",
+    "status": "ONGOING",
+    "rating": 4.8,
+    "reviewCount": "9.8K",
+    "creator": "Currygom",
+    "synopsis": "When a gentle girl carrying a god's cursed name watches her village burn, she enters a labyrinthine cosmic tragedy of gods, suras, and time.",
+    "coverUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx72579-wJ8bqp2Y1mHc.png",
+    "accent": "#f1a135",
+    "spineDark": true,
+    "reviews": [
+      {
+        "author": "@leez_chronicle",
+        "rating": 5,
+        "tag": "WORLDBUILDING",
+        "headline": "Unmatched long-game plotting in all of manhwa",
+        "body": "Currygom plants cryptic throwaway gestures in chapter 15 that detonate emotionally four hundred chapters later. Re-reading Kubera feels like watching clockwork engineered across a decade."
+      },
+      {
+        "author": "@finite_gods",
+        "rating": 4.9,
+        "tag": "TRAGEDY & CHARACTER",
+        "headline": "Every single cast member breaks your heart",
+        "body": "There are no disposable villains—even ancient destructive suras carry aching centuries of grief, love, and impossible choices that turn every moral judgment inside out."
+      },
+      {
+        "author": "@willarv_notes",
+        "rating": 4.6,
+        "tag": "PATIENCE REQUIRED",
+        "headline": "Dense lore rewarded beyond measure",
+        "body": "Early art and intricate magic names demand attentive reading, yet few speculative fiction epics anywhere rival the staggering emotional architecture of Season 3."
+      }
+    ]
+  }
+];
+
+  const N = MANHWA.length;       // 42
+  const COPIES = 3;
+  const TOTAL_V = N * COPIES;    // 126
+  const HALF_V = N * 1.5;        // 63
+  const RECENTER_LIMIT = N * 4;  // 168
+  const START_INDEX = 0;         // Omniscient Reader's Viewpoint
+  const START_S = N + START_INDEX; // 42
+
+  /* ──────────────────────────────────────────────────────────────
+     2. PAPER GRAIN (CANVAS PNG TILE) & COVER PRELOADING
+  ────────────────────────────────────────────────────────────── */
+  const grainEl = document.getElementById("grain");
+
+  function applyPaperGrain() {
+    if (!grainEl) return;
+    const size = 128;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    const img = ctx.createImageData(size, size);
+    const data = img.data;
+    let seed = 133791;
+    for (let i = 0; i < data.length; i += 4) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const n = seed / 4294967296;
+      data[i] = 18;
+      data[i + 1] = 18;
+      data[i + 2] = 22;
+      data[i + 3] = n > 0.45 ? Math.round((0.028 + (n - 0.45) * 0.054) * 255) : Math.round(n * 0.022 * 255);
+    }
+    ctx.putImageData(img, 0, 0);
+    grainEl.style.backgroundImage = `url("${canvas.toDataURL("image/png")}")`;
+  }
+
+  function preloadImage(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => (img.naturalWidth > 0 ? resolve(url) : reject(new Error("Empty image")));
+      img.onerror = () => reject(new Error("Failed to load " + url));
+      img.src = url;
+    });
+  }
+
+  async function preloadPriorityCovers() {
+    const priorityIdx = new Set();
+    for (let k = -8; k <= 8; k++) {
+      priorityIdx.add(((START_INDEX + k) % N + N) % N);
+    }
+    const tasks = [...priorityIdx].map((idx) => preloadImage(MANHWA[idx].coverUrl));
+    await Promise.race([
+      Promise.allSettled(tasks),
+      new Promise((r) => setTimeout(r, 1800)),
+    ]);
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     3. MATH & FORMATTING HELPERS
+  ────────────────────────────────────────────────────────────── */
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isFinePointer = window.matchMedia("(pointer: fine)").matches;
+
+  function mod(n, m) {
+    return ((n % m) + m) % m;
+  }
+
+  function wrap(val, min, max) {
+    const span = max - min;
+    return mod(val - min, span) + min;
+  }
+
+  function smoothstep(t) {
+    const c = Math.max(0, Math.min(1, t));
+    return c * c * (3 - 2 * c);
+  }
+
+  function B(r) {
+    if (Math.abs(r) < 1) {
+      return (r + Math.sin(Math.PI * r) / Math.PI) / 2;
+    }
+    return Math.sign(r) * 0.5;
+  }
+
+  function getActiveSeriesIndex(val) {
+    return mod(Math.round(val), N);
+  }
+
+  function formatCaptionMeta(item) {
+    return `${item.year}  ·  ${item.chapters} CHAPTERS  ·  ★ ${item.rating.toFixed(1)} (${item.reviewCount} REVIEWS)`;
+  }
+
+  function formatDetailMeta(item) {
+    return `${item.year} / ${item.genre} / ${item.chapters} CH / ${item.status} / ★ ${item.rating.toFixed(1)} (${item.reviewCount})`;
+  }
+
+  function formatStarBar(score) {
+    const filled = Math.round(score);
+    const empty = Math.max(0, 5 - filled);
+    return `${"★".repeat(filled)}${"☆".repeat(empty)}  ${score.toFixed(1)}`;
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     4. DOM REFERENCES
+  ────────────────────────────────────────────────────────────── */
+  const hProbe = document.getElementById("h-probe");
+  const bootVeil = document.getElementById("boot-veil");
+  const shelfViewport = document.getElementById("shelf-viewport");
+  const stage = document.getElementById("stage");
+  const readRing = document.getElementById("read-ring");
+  const captionEl = document.getElementById("caption");
+  const backBtn = document.getElementById("back-btn");
+  const prevBtn = document.getElementById("prev-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const genresNav = document.getElementById("genres-nav");
+  const genreIndicator = document.getElementById("genre-indicator");
+  const genreBtns = Array.from(document.querySelectorAll(".genre-btn"));
+
+  const capTitleMask = document.getElementById("cap-title-mask");
+  const capSubMask = document.getElementById("cap-sub-mask");
+  const capMetaMask = document.getElementById("cap-meta-mask");
+
+  const detail = document.getElementById("detail");
+  const detailInfo = document.getElementById("detail-info");
+  const detailClose = document.getElementById("detail-close");
+  const detailSub = document.getElementById("detail-sub");
+  const detailTitle = document.getElementById("detail-title");
+  const detailMeta = document.getElementById("detail-meta");
+  const detailSynopsis = document.getElementById("detail-synopsis");
+  const detailCredit = document.getElementById("detail-credit");
+  const detailCta = document.getElementById("detail-cta");
+  const reviewsSummary = document.getElementById("reviews-summary");
+  const reviewsList = document.getElementById("reviews-list");
+  const detailImg = document.getElementById("detail-img");
+  const inkBlobs = Array.from(document.querySelectorAll("#ink-blobs circle"));
+
+  const cursorEl = document.getElementById("cursor");
+
+  /* ──────────────────────────────────────────────────────────────
+     5. STATE
+  ────────────────────────────────────────────────────────────── */
+  let s = START_S;
+  let T = START_S;
+  let lastCaptionIdx = START_INDEX;
+  let initialized = false;
+
+  let VW = window.innerWidth;
+  let VH = window.innerHeight;
+  let H = 0;
+  let ws = 0;
+  let d = 0;
+  let gap = 0;
+  let shelfCenterY = VH / 2;
+
+  let mx = VW / 2;
+  let my = VH / 2;
+  let cxCur = VW / 2;
+  let cyCur = VH / 2;
+  let cursorScale = 0.57;
+  let cursorTargetScale = 0.57;
+  let hoveredV = -1;
+  let hoveredKind = "";
+  let pointerInside = false;
+
+  let tiltX = 0;
+  let tiltY = 0;
+
+  let isDragging = false;
+  let pointerDown = false;
+  let dragStartX = 0;
+  let dragStartT = START_S;
+  let dragMoved = false;
+  let dragPointerId = null;
+
+  let wheelTimer = null;
+
+  let detailOpen = false;
+  let detailAnimating = false;
+  let detailSeriesIdx = START_INDEX;
+  let lastOpenerEl = null;
+  let inkStartTime = null;
+  let lastTs = 0;
+
+  const vols = [];
+  const lifts = new Float32Array(TOTAL_V);
+
+  /* ──────────────────────────────────────────────────────────────
+     6. BUILD 3*N VIRTUAL VOLUMES (NATIVE HTML SPINES + COVER URLS)
+  ────────────────────────────────────────────────────────────── */
+  function buildSpineNode(item, idx) {
+    const sp = document.createElement("div");
+    sp.className = "face sp";
+    sp.dataset.role = "spine";
+    sp.dataset.i = String(idx);
+    sp.setAttribute("aria-label", `${item.title} spine`);
+
+    sp.style.setProperty("--sp-bg", item.spineDark ? "#15151A" : "#F4F4F0");
+    sp.style.setProperty("--sp-fg", item.spineDark ? "#ECECE8" : "#121216");
+    sp.style.setProperty("--sp-acc", item.accent);
+
+    const topBand = document.createElement("span");
+    topBand.className = "sp-band";
+
+    const top = document.createElement("div");
+    top.className = "sp-top";
+    const num = document.createElement("span");
+    num.className = "sp-num";
+    num.textContent = String(idx + 1).padStart(2, "0");
+    const ruleTop = document.createElement("span");
+    ruleTop.className = "sp-rule";
+    top.appendChild(num);
+    top.appendChild(ruleTop);
+
+    const mid = document.createElement("div");
+    mid.className = "sp-mid";
+    const title = document.createElement("span");
+    const len = item.title.length;
+    title.className = len > 31 ? "sp-title sp-title-xs" : len > 21 ? "sp-title sp-title-sm" : "sp-title";
+    title.textContent = item.title;
+    mid.appendChild(title);
+
+    const bot = document.createElement("div");
+    bot.className = "sp-bot";
+    const ruleBot = document.createElement("span");
+    ruleBot.className = "sp-rule";
+    const volLbl = document.createElement("span");
+    volLbl.className = "sp-vol";
+    volLbl.textContent = "VOL. 01";
+    const yearBox = document.createElement("span");
+    yearBox.className = "sp-year";
+    yearBox.textContent = String(item.year);
+    bot.appendChild(ruleBot);
+    bot.appendChild(volLbl);
+    bot.appendChild(yearBox);
+
+    const botBand = document.createElement("span");
+    botBand.className = "sp-band";
+
+    sp.appendChild(topBand);
+    sp.appendChild(top);
+    sp.appendChild(mid);
+    sp.appendChild(bot);
+    sp.appendChild(botBand);
+
+    return sp;
+  }
+
+  function buildShelf() {
+    const frag = document.createDocumentFragment();
+    for (let v = 0; v < TOTAL_V; v++) {
+      const i = v % N;
+      const item = MANHWA[i];
+
+      const vol = document.createElement("div");
+      vol.className = "vol";
+      vol.dataset.v = String(v);
+      vol.dataset.i = String(i);
+
+      const sp = buildSpineNode(item, i);
+      sp.dataset.v = String(v);
+
+      const cv = document.createElement("div");
+      cv.className = "face cv";
+      cv.dataset.role = "cover";
+      cv.dataset.v = String(v);
+      cv.dataset.i = String(i);
+      cv.setAttribute("aria-label", `${item.title} cover`);
+      cv.style.backgroundImage = `url("${item.coverUrl}")`;
+
+      const topEdge = document.createElement("div");
+      topEdge.className = "edge edge-top";
+
+      const botEdge = document.createElement("div");
+      botEdge.className = "edge edge-bot";
+
+      const backEdge = document.createElement("div");
+      backEdge.className = "edge edge-back";
+
+      const leftEdge = document.createElement("div");
+      leftEdge.className = "edge edge-left";
+
+      vol.appendChild(sp);
+      vol.appendChild(cv);
+      vol.appendChild(topEdge);
+      vol.appendChild(botEdge);
+      vol.appendChild(backEdge);
+      vol.appendChild(leftEdge);
+      frag.appendChild(vol);
+
+      vols.push({ el: vol, sp, cv, topEdge, botEdge, backEdge, leftEdge, i, v, shown: false });
+    }
+    stage.appendChild(frag);
+  }
+
+  function measure() {
+    VW = window.innerWidth;
+    VH = window.innerHeight;
+    H = Math.max(120, hProbe.getBoundingClientRect().height);
+    ws = (H * 142) / 840;
+    d = (H * 474) / 900;
+    gap = H * 0.03;
+
+    const rect = shelfViewport.getBoundingClientRect();
+    shelfCenterY = rect.top + rect.height / 2;
+
+    for (let v = 0; v < TOTAL_V; v++) {
+      const obj = vols[v];
+      obj.sp.style.width = `${ws}px`;
+      obj.sp.style.left = `${-ws / 2}px`;
+      obj.sp.style.transform = `translateZ(${d / 2}px)`;
+
+      obj.cv.style.width = `${d}px`;
+      obj.cv.style.left = `${-d / 2}px`;
+      obj.cv.style.transform = `rotateY(90deg) translateZ(${ws / 2}px)`;
+
+      obj.topEdge.style.width = `${ws}px`;
+      obj.topEdge.style.height = `${d}px`;
+      obj.topEdge.style.left = `${-ws / 2}px`;
+      obj.topEdge.style.top = `${-d / 2}px`;
+      obj.topEdge.style.transform = `rotateX(90deg) translateZ(${H / 2}px)`;
+
+      obj.botEdge.style.width = `${ws}px`;
+      obj.botEdge.style.height = `${d}px`;
+      obj.botEdge.style.left = `${-ws / 2}px`;
+      obj.botEdge.style.top = `${-d / 2}px`;
+      obj.botEdge.style.transform = `rotateX(-90deg) translateZ(${H / 2}px)`;
+
+      obj.backEdge.style.width = `${ws}px`;
+      obj.backEdge.style.height = `${H}px`;
+      obj.backEdge.style.left = `${-ws / 2}px`;
+      obj.backEdge.style.top = `${-H / 2}px`;
+      obj.backEdge.style.transform = `rotateY(180deg) translateZ(${d / 2}px)`;
+
+      obj.leftEdge.style.width = `${d}px`;
+      obj.leftEdge.style.height = `${H}px`;
+      obj.leftEdge.style.left = `${-d / 2}px`;
+      obj.leftEdge.style.top = `${-H / 2}px`;
+      obj.leftEdge.style.transform = `rotateY(-90deg) translateZ(${ws / 2}px)`;
+    }
+
+    updateGenreIndicator(true);
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     7. CATEGORY TABS & CAPTION SWAP (NO OPACITY FADES)
+  ────────────────────────────────────────────────────────────── */
+  function updateGenreIndicator(instant = false) {
+    const idx = getActiveSeriesIndex(T);
+    const activeGenre = MANHWA[idx].genre;
+    let activeBtn = genreBtns[0];
+
+    for (const btn of genreBtns) {
+      const match = btn.dataset.genre === activeGenre;
+      btn.setAttribute("aria-pressed", String(match));
+      if (match) activeBtn = btn;
+    }
+
+    if (instant || prefersReducedMotion) {
+      genreIndicator.style.transition = "none";
+      genreIndicator.style.width = `${activeBtn.offsetWidth}px`;
+      genreIndicator.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+      void genreIndicator.offsetWidth;
+      genreIndicator.style.transition = "";
+    } else {
+      genreIndicator.style.width = `${activeBtn.offsetWidth}px`;
+      genreIndicator.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+    }
+
+    if (genresNav.scrollWidth > genresNav.clientWidth + 2) {
+      const targetLeft = activeBtn.offsetLeft - (genresNav.clientWidth - activeBtn.offsetWidth) / 2;
+      genresNav.scrollTo({
+        left: Math.max(0, targetLeft),
+        behavior: (instant || prefersReducedMotion) ? "auto" : "smooth",
+      });
+    }
+  }
+
+  function setCaptionSync(idx) {
+    const item = MANHWA[idx];
+    lastCaptionIdx = idx;
+
+    const tSpan = document.createElement("span");
+    tSpan.className = "cap-title";
+    tSpan.textContent = item.title;
+
+    const sSpan = document.createElement("span");
+    sSpan.className = "lbl cap-sub";
+    sSpan.textContent = `${item.romaji} / ${item.hangul}`;
+
+    const mSpan = document.createElement("span");
+    mSpan.className = "lbl cap-meta";
+    mSpan.textContent = formatCaptionMeta(item);
+
+    capTitleMask.replaceChildren(tSpan);
+    capSubMask.replaceChildren(sSpan);
+    capMetaMask.replaceChildren(mSpan);
+  }
+
+  function swapMaskLine(maskEl, newText, className, dir) {
+    const outgoing = maskEl.lastElementChild;
+    const incoming = document.createElement("span");
+    incoming.className = className;
+    incoming.textContent = newText;
+
+    if (prefersReducedMotion) {
+      maskEl.replaceChildren(incoming);
+      return;
+    }
+
+    maskEl.appendChild(incoming);
+    const easing = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+    const duration = 650;
+
+    const inAnim = incoming.animate(
+      [
+        { transform: `translateY(${dir * 105}%)` },
+        { transform: "translateY(0%)" },
+      ],
+      { duration, easing, fill: "forwards" }
+    );
+
+    if (outgoing) {
+      const outAnim = outgoing.animate(
+        [
+          { transform: "translateY(0%)" },
+          { transform: `translateY(${-dir * 105}%)` },
+        ],
+        { duration, easing, fill: "forwards" }
+      );
+      outAnim.onfinish = () => {
+        if (outgoing.parentNode === maskEl) {
+          outgoing.remove();
+        }
+      };
+    }
+
+    inAnim.onfinish = () => {
+      incoming.style.transform = "translateY(0%)";
+    };
+  }
+
+  function syncCaption(nextIdx, dirHint) {
+    if (nextIdx === lastCaptionIdx) return;
+    const item = MANHWA[nextIdx];
+    const dir = dirHint >= 0 ? 1 : -1;
+    lastCaptionIdx = nextIdx;
+
+    swapMaskLine(capTitleMask, item.title, "cap-title", dir);
+    swapMaskLine(capSubMask, `${item.romaji} / ${item.hangul}`, "lbl cap-sub", dir);
+    swapMaskLine(capMetaMask, formatCaptionMeta(item), "lbl cap-meta", dir);
+    updateGenreIndicator(false);
+  }
+
+  function setTarget(nextT) {
+    const prevIdx = getActiveSeriesIndex(T);
+    const dir = nextT >= T ? 1 : -1;
+    T = nextT;
+    const nextIdx = getActiveSeriesIndex(T);
+    if (nextIdx !== prevIdx) {
+      syncCaption(nextIdx, dir);
+    }
+  }
+
+  function jumpToSeriesIndex(targetIdx) {
+    const curIdx = getActiveSeriesIndex(T);
+    let diff = targetIdx - curIdx;
+    if (diff > N / 2) diff -= N;
+    if (diff < -N / 2) diff += N;
+    setTarget(Math.round(T) + diff);
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     8. ACTIVE COVER RECT, REVIEWS & DETAIL CHOREOGRAPHY
+  ────────────────────────────────────────────────────────────── */
+  function findActiveVol() {
+    let best = vols[0];
+    let bestAbs = Infinity;
+    for (let v = 0; v < TOTAL_V; v++) {
+      const r = wrap(v - s, -HALF_V, HALF_V);
+      const a = Math.abs(r);
+      if (a < bestAbs) {
+        bestAbs = a;
+        best = vols[v];
+      }
+    }
+    return best;
+  }
+
+  function getCoverTransformParams(volObj) {
+    const rect = volObj.cv.getBoundingClientRect();
+    const deg = 4.5;
+    const rad = (deg * Math.PI) / 180;
+    const c = Math.cos(rad);
+    const sn = Math.sin(rad);
+    const det = c * c - sn * sn;
+
+    const w0 = Math.max(40, (rect.width * c - rect.height * sn) / det);
+    const h0 = Math.max(60, (rect.height * c - rect.width * sn) / det);
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    const scale = Math.max(w0 / VW, h0 / VH);
+    const ix = Math.max(0, (VW - w0 / scale) / 2);
+    const iy = Math.max(0, (VH - h0 / scale) / 2);
+
+    return {
+      transform: `translate(${cx - VW / 2}px, ${cy - VH / 2}px) scale(${scale}) rotate(-4.5deg)`,
+      clipPath: `inset(${iy}px ${ix}px ${iy}px ${ix}px)`,
+    };
+  }
+
+  function renderReviews(item) {
+    reviewsSummary.textContent = `★ ${item.rating.toFixed(1)} · ${item.reviewCount} REVIEWS`;
+    const frag = document.createDocumentFragment();
+
+    for (const rev of item.reviews) {
+      const mask = document.createElement("div");
+      mask.className = "d-mask";
+
+      const card = document.createElement("article");
+      card.className = "d-inner review-card";
+
+      const top = document.createElement("div");
+      top.className = "review-top";
+
+      const authorGroup = document.createElement("div");
+      authorGroup.className = "review-author-group";
+
+      const author = document.createElement("span");
+      author.className = "review-author";
+      author.textContent = rev.author;
+
+      const tag = document.createElement("span");
+      tag.className = "review-tag";
+      tag.textContent = rev.tag;
+
+      authorGroup.appendChild(author);
+      authorGroup.appendChild(tag);
+
+      const stars = document.createElement("span");
+      stars.className = "review-stars";
+      stars.setAttribute("aria-label", `${rev.rating} out of 5 stars`);
+      stars.textContent = formatStarBar(rev.rating);
+
+      top.appendChild(authorGroup);
+      top.appendChild(stars);
+
+      const headline = document.createElement("h2");
+      headline.className = "review-headline";
+      headline.textContent = rev.headline;
+
+      const body = document.createElement("p");
+      body.className = "review-body";
+      body.textContent = rev.body;
+
+      card.appendChild(top);
+      card.appendChild(headline);
+      card.appendChild(body);
+      mask.appendChild(card);
+      frag.appendChild(mask);
+    }
+
+    reviewsList.replaceChildren(frag);
+  }
+
+  function populateDetail(idx) {
+    const item = MANHWA[idx];
+    detailSeriesIdx = idx;
+
+    detailSub.textContent = `${item.romaji} / ${item.hangul}`;
+    detailTitle.textContent = item.title;
+    detailMeta.textContent = formatDetailMeta(item);
+    detailSynopsis.textContent = item.synopsis;
+    detailCredit.textContent = `Created by ${item.creator}. 원작`;
+    detailCta.href = `https://www.google.com/search?q=${encodeURIComponent(item.title + " read online")}`;
+    renderReviews(item);
+
+    detailImg.setAttribute("href", item.coverUrl);
+    detailImg.setAttribute("x", "0");
+    detailImg.setAttribute("y", "0");
+    detailImg.setAttribute("width", "474");
+    detailImg.setAttribute("height", "900");
+    detailImg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+  }
+
+  function getDetailInners() {
+    return Array.from(detail.querySelectorAll(".d-inner"));
+  }
+
+  function resetInkBlobs(r = 0) {
+    for (const circle of inkBlobs) {
+      circle.setAttribute("r", String(r));
+    }
+  }
+
+  function openDetail(openerEl) {
+    if (detailOpen || detailAnimating) return;
+
+    T = Math.round(T);
+    const idx = getActiveSeriesIndex(T);
+    populateDetail(idx);
+    const inners = getDetailInners();
+
+    lastOpenerEl = openerEl || readRing;
+    detailOpen = true;
+    detailAnimating = true;
+    detail.setAttribute("aria-hidden", "false");
+    detail.style.display = "grid";
+    detail.style.willChange = "transform, clip-path";
+    void detail.offsetWidth;
+    detail.scrollTop = 0;
+    detailInfo.scrollTop = 0;
+
+    hoveredKind = "";
+    cursorEl.classList.remove("open", "spine", "btn");
+
+    const from = getCoverTransformParams(findActiveVol());
+    const to = {
+      transform: "translate(0px, 0px) scale(1) rotate(0deg)",
+      clipPath: "inset(0px 0px 0px 0px)",
+    };
+
+    if (prefersReducedMotion) {
+      detail.style.transform = to.transform;
+      detail.style.clipPath = to.clipPath;
+      inners.forEach((el) => (el.style.transform = "translateY(0%)"));
+      resetInkBlobs(720);
+      inkStartTime = null;
+      detailAnimating = false;
+      detailClose.focus({ preventScroll: true });
+      return;
+    }
+
+    inners.forEach((el) => {
+      el.getAnimations().forEach((a) => a.cancel());
+      el.style.transform = "translateY(108%)";
+    });
+    resetInkBlobs(0);
+
+    const sheetAnim = detail.animate([from, to], {
+      duration: 1050,
+      easing: "cubic-bezier(0.76, 0, 0.18, 1)",
+      fill: "forwards",
+    });
+
+    sheetAnim.onfinish = () => {
+      detail.style.transform = to.transform;
+      detail.style.clipPath = to.clipPath;
+      sheetAnim.cancel();
+      detailAnimating = false;
+      detailClose.focus({ preventScroll: true });
+    };
+
+    inners.forEach((el, i) => {
+      const anim = el.animate(
+        [
+          { transform: "translateY(108%)" },
+          { transform: "translateY(0%)" },
+        ],
+        {
+          delay: 620 + Math.min(i, 9) * 65,
+          duration: 850,
+          easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+          fill: "forwards",
+        }
+      );
+      anim.onfinish = () => {
+        el.style.transform = "translateY(0%)";
+        anim.cancel();
+      };
+    });
+
+    inkStartTime = performance.now();
+  }
+
+  function closeDetail(afterClose) {
+    if (!detailOpen || detailAnimating) return;
+
+    detailAnimating = true;
+    inkStartTime = null;
+
+    const inners = getDetailInners();
+    const target = getCoverTransformParams(findActiveVol());
+    const from = {
+      transform: "translate(0px, 0px) scale(1) rotate(0deg)",
+      clipPath: "inset(0px 0px 0px 0px)",
+    };
+
+    const finishClose = () => {
+      detail.style.display = "none";
+      detail.style.willChange = "";
+      detail.setAttribute("aria-hidden", "true");
+      detail.style.transform = "";
+      detail.style.clipPath = "";
+      resetInkBlobs(0);
+      inners.forEach((el) => {
+        el.getAnimations().forEach((a) => a.cancel());
+        el.style.transform = "translateY(108%)";
+      });
+      detailOpen = false;
+      detailAnimating = false;
+      if (lastOpenerEl && typeof lastOpenerEl.focus === "function") {
+        lastOpenerEl.focus({ preventScroll: true });
+      }
+      if (typeof afterClose === "function") afterClose();
+    };
+
+    if (prefersReducedMotion) {
+      finishClose();
+      return;
+    }
+
+    const anim = detail.animate([from, target], {
+      duration: 850,
+      easing: "cubic-bezier(0.76, 0, 0.18, 1)",
+      fill: "forwards",
+    });
+
+    anim.onfinish = () => {
+      anim.cancel();
+      finishClose();
+    };
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     9. FOCUS TRAP FOR DETAIL DIALOG
+  ────────────────────────────────────────────────────────────── */
+  function trapFocus(e) {
+    if (!detailOpen || e.key !== "Tab") return;
+    const focusables = [detailClose, detailCta];
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first || !detail.contains(document.activeElement)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else {
+      if (document.activeElement === last || !detail.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     10. INPUT HANDLERS & RESIZE OBSERVER
+  ────────────────────────────────────────────────────────────── */
+  function bindEvents() {
+    window.addEventListener("resize", () => {
+      measure();
+      render(0, performance.now());
+    }, { passive: true });
+
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(() => {
+        if (!initialized) return;
+        measure();
+        render(0, performance.now());
+      });
+      ro.observe(document.documentElement);
+    }
+
+    backBtn.addEventListener("click", () => {
+      if (detailOpen) {
+        closeDetail(() => jumpToSeriesIndex(START_INDEX));
+      } else {
+        jumpToSeriesIndex(START_INDEX);
+      }
+    });
+
+    genreBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (detailOpen) return;
+        const genre = btn.dataset.genre;
+        const firstIdx = MANHWA.findIndex((it) => it.genre === genre);
+        if (firstIdx !== -1) jumpToSeriesIndex(firstIdx);
+      });
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (detailOpen) return;
+      setTarget(Math.round(T) - 1);
+    });
+    nextBtn.addEventListener("click", () => {
+      if (detailOpen) return;
+      setTarget(Math.round(T) + 1);
+    });
+
+    readRing.addEventListener("click", () => openDetail(readRing));
+    detailClose.addEventListener("click", () => closeDetail());
+
+    window.addEventListener("keydown", (e) => {
+      if (detailOpen) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeDetail();
+        } else {
+          trapFocus(e);
+        }
+        return;
+      }
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setTarget(Math.round(T) - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setTarget(Math.round(T) + 1);
+      } else if (e.key === "Enter") {
+        const tag = document.activeElement ? document.activeElement.tagName : "";
+        if (tag !== "BUTTON" && tag !== "A") {
+          e.preventDefault();
+          openDetail(readRing);
+        }
+      }
+    });
+
+    window.addEventListener(
+      "wheel",
+      (e) => {
+        if (detailOpen) return;
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) < 0.5) return;
+        e.preventDefault();
+
+        const step = delta * 0.0042;
+        setTarget(T + step);
+
+        if (wheelTimer) clearTimeout(wheelTimer);
+        wheelTimer = setTimeout(() => {
+          setTarget(Math.round(T));
+        }, 160);
+      },
+      { passive: false }
+    );
+
+    shelfViewport.addEventListener("pointerdown", (e) => {
+      if (detailOpen || e.button !== 0) return;
+      pointerDown = true;
+      dragMoved = false;
+      isDragging = false;
+      dragPointerId = e.pointerId;
+      dragStartX = e.clientX;
+      dragStartT = T;
+      try {
+        shelfViewport.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if unsupported
+      }
+    });
+
+    shelfViewport.addEventListener("pointermove", (e) => {
+      if (!pointerDown || e.pointerId !== dragPointerId || detailOpen) return;
+      const dx = e.clientX - dragStartX;
+      if (!dragMoved && Math.abs(dx) > 5) {
+        dragMoved = true;
+        isDragging = true;
+      }
+      if (isDragging) {
+        const unit = Math.max(48, ws + gap);
+        setTarget(dragStartT - dx / (unit * 1.15));
+      }
+    });
+
+    const endDrag = (e) => {
+      if (!pointerDown || e.pointerId !== dragPointerId) return;
+      pointerDown = false;
+      try {
+        shelfViewport.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore
+      }
+
+      if (isDragging) {
+        isDragging = false;
+        setTarget(Math.round(T));
+      } else if (!detailOpen) {
+        const hit = document.elementFromPoint(e.clientX, e.clientY);
+        const face = hit ? hit.closest(".face") : null;
+        if (face) {
+          const v = Number(face.dataset.v);
+          const r = wrap(v - s, -HALF_V, HALF_V);
+          if (Math.abs(r) <= 0.5 && Math.abs(T - s) < 0.35) {
+            openDetail(readRing);
+          } else {
+            setTarget(Math.round(s + r));
+          }
+        }
+      }
+      dragPointerId = null;
+    };
+
+    shelfViewport.addEventListener("pointerup", endDrag);
+    shelfViewport.addEventListener("pointercancel", endDrag);
+
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        pointerInside = true;
+
+        const el = e.target;
+        const btn = el && el.closest ? el.closest("button, a") : null;
+        const face = el && el.closest ? el.closest(".face") : null;
+
+        if (detailOpen) {
+          hoveredV = -1;
+          hoveredKind = btn ? "btn" : "";
+          return;
+        }
+
+        if (btn) {
+          hoveredV = -1;
+          hoveredKind = "btn";
+          return;
+        }
+
+        const settled = Math.abs(T - s) < 0.3;
+        const inCoverBox =
+          settled &&
+          Math.abs(mx - VW / 2) <= 0.55 * d &&
+          Math.abs(my - shelfCenterY) <= 0.55 * H;
+
+        if (inCoverBox && !isDragging) {
+          hoveredV = -1;
+          hoveredKind = "open";
+          return;
+        }
+
+        if (face && !isDragging) {
+          const v = Number(face.dataset.v);
+          const r = wrap(v - s, -HALF_V, HALF_V);
+          if (Math.abs(r) > 0.5) {
+            hoveredV = v;
+            hoveredKind = "spine";
+            return;
+          }
+        }
+
+        hoveredV = -1;
+        hoveredKind = "";
+      },
+      { passive: true }
+    );
+
+    window.addEventListener("pointerleave", () => {
+      pointerInside = false;
+      hoveredV = -1;
+      hoveredKind = "";
+    });
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     11. RENDER FUNCTION & SINGLE requestAnimationFrame LOOP
+  ────────────────────────────────────────────────────────────── */
+  function render(dt, now) {
+    if (dt > 0) {
+      if (prefersReducedMotion) {
+        s = T;
+      } else {
+        const k = isDragging ? 18 : 5.2;
+        const alpha = 1 - Math.exp(-k * dt);
+        s += (T - s) * alpha;
+        if (Math.abs(T - s) < 1e-4) {
+          s = T;
+        }
+      }
+    }
+
+    // Re-centre s and T by whole loops of N whenever |s| drifts past 4*N
+    if (Math.abs(s) > RECENTER_LIMIT) {
+      const shift = Math.round(s / N) * N;
+      s -= shift;
+      T -= shift;
+    }
+
+    const settled = !detailOpen && !isDragging && Math.abs(T - s) < 0.3 && pointerInside;
+    let targetTiltY = 0;
+    let targetTiltX = 0;
+    if (
+      settled &&
+      Math.abs(mx - VW / 2) <= 0.55 * d &&
+      Math.abs(my - shelfCenterY) <= 0.55 * H
+    ) {
+      targetTiltY = ((mx - VW / 2) / (0.55 * d)) * 9;
+      targetTiltX = -((my - shelfCenterY) / (H / 2)) * 6;
+    }
+    const tiltLerp = dt === 0 ? 1 : (prefersReducedMotion ? 1 : 1 - Math.exp(-7 * dt));
+    tiltX += (targetTiltX - tiltX) * tiltLerp;
+    tiltY += (targetTiltY - tiltY) * tiltLerp;
+
+    // Aggressive culling: display:none for anything beyond W/2 + 1.5*d
+    const cullLimit = VW / 2 + 1.5 * d;
+    const liftLerp = dt === 0 ? 1 : (prefersReducedMotion ? 1 : 1 - Math.exp(-12 * dt));
+
+    for (let v = 0; v < TOTAL_V; v++) {
+      const obj = vols[v];
+      const r = wrap(v - s, -HALF_V, HALF_V);
+      const x = r * (ws + gap) + (d - ws + 1.6 * gap) * B(r);
+
+      if (Math.abs(x) > cullLimit) {
+        if (obj.shown) {
+          obj.el.style.display = "none";
+          obj.shown = false;
+        }
+        lifts[v] = 0;
+        continue;
+      }
+
+      if (!obj.shown) {
+        obj.el.style.display = "block";
+        obj.shown = true;
+      }
+
+      const o = smoothstep(Math.max(0, 1 - Math.abs(r)));
+      const isLiftTarget = !detailOpen && v === hoveredV && Math.abs(r) > 0.5;
+      lifts[v] += ((isLiftTarget ? 1 : 0) - lifts[v]) * liftLerp;
+
+      const rotY = -90 * o + tiltY * o;
+      const rotX = tiltX * o;
+      const rotZ = -4.5 * o;
+      const z = o * 0.2 * H;
+      const y = -o * 0.025 * H - lifts[v] * 0.045 * H;
+
+      obj.el.style.zIndex = String(Math.round(100 - Math.abs(r) * 4));
+      obj.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateZ(${rotZ.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg) rotateY(${rotY.toFixed(3)}deg)`;
+
+      obj.sp.style.setProperty("--shade", (o * 0.55).toFixed(3));
+      obj.cv.style.setProperty("--shade", ((1 - o) * 0.5).toFixed(3));
+    }
+
+    const ringScale = detailOpen ? 0 : smoothstep(Math.max(0, 1 - Math.abs(T - s) * 3));
+    const ringX = VW / 2 - 0.5 * d - 6;
+    const ringY = shelfCenterY + 0.36 * H;
+    readRing.style.left = `${ringX.toFixed(1)}px`;
+    readRing.style.top = `${ringY.toFixed(1)}px`;
+    readRing.style.transform = `translate(-50%, -50%) scale(${ringScale.toFixed(3)})`;
+    readRing.style.visibility = (initialized && ringScale > 0.01) ? "visible" : "hidden";
+    readRing.style.pointerEvents = ringScale > 0.2 ? "auto" : "none";
+
+    if (inkStartTime !== null) {
+      const elapsed = now - inkStartTime;
+      let allDone = true;
+      for (const circle of inkBlobs) {
+        const delay = Number(circle.dataset.delay) || 0;
+        const tRaw = (elapsed - (520 + delay)) / 1250;
+        if (tRaw <= 0) {
+          circle.setAttribute("r", "0");
+          allDone = false;
+        } else if (tRaw >= 1) {
+          circle.setAttribute("r", "720");
+        } else {
+          const eased = 1 - Math.pow(1 - tRaw, 3);
+          circle.setAttribute("r", (eased * 720).toFixed(1));
+          allDone = false;
+        }
+      }
+      if (allDone) {
+        inkStartTime = null;
+      }
+    }
+
+    if (isFinePointer && dt > 0) {
+      const curLerp = prefersReducedMotion ? 1 : 1 - Math.exp(-16 * dt);
+      cxCur += (mx - cxCur) * curLerp;
+      cyCur += (my - cyCur) * curLerp;
+
+      if (hoveredKind === "open") {
+        cursorTargetScale = 1;
+      } else if (hoveredKind === "btn") {
+        cursorTargetScale = 0.31;
+      } else if (hoveredKind === "spine") {
+        cursorTargetScale = 0.41;
+      } else {
+        cursorTargetScale = 0.57;
+      }
+
+      cursorScale += (cursorTargetScale - cursorScale) * curLerp;
+      cursorEl.classList.toggle("spine", hoveredKind === "spine");
+      cursorEl.classList.toggle("btn", hoveredKind === "btn");
+      cursorEl.classList.toggle("open", hoveredKind === "open");
+      cursorEl.style.transform = `translate3d(${cxCur.toFixed(1)}px, ${cyCur.toFixed(1)}px, 0) translate(-50%, -50%) scale(${cursorScale.toFixed(3)})`;
+    }
+  }
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    render(dt, now);
+    requestAnimationFrame(tick);
+  }
+
+  /* ──────────────────────────────────────────────────────────────
+     12. INITIALIZE
+  ────────────────────────────────────────────────────────────── */
+  async function init() {
+    applyPaperGrain();
+    buildShelf();
+    const coverPromise = preloadPriorityCovers();
+
+    await Promise.race([
+      document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve(),
+      new Promise((r) => setTimeout(r, 400)),
+    ]);
+    await new Promise((r) => requestAnimationFrame(r));
+
+    measure();
+    updateGenreIndicator(true);
+    setCaptionSync(START_INDEX);
+    populateDetail(START_INDEX);
+
+    render(0, performance.now());
+
+    initialized = true;
+    shelfViewport.style.visibility = "visible";
+    captionEl.style.visibility = "visible";
+    render(0, performance.now());
+
+    bindEvents();
+
+    lastTs = performance.now();
+    requestAnimationFrame(tick);
+
+    await coverPromise;
+    requestAnimationFrame(() => {
+      bootVeil.classList.add("done");
+    });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
