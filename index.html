@@ -490,16 +490,24 @@
   }
 
   .cap-mask {
+    position: relative;
     width: 100%;
     overflow: hidden;
-    display: grid;
-    place-items: center;
+    text-align: center;
   }
 
   .cap-mask > span {
-    grid-area: 1 / 1;
-    display: inline-block;
-    will-change: transform;
+    display: block;
+    width: 100%;
+    text-align: center;
+  }
+
+  .cap-mask > span.is-exit {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    pointer-events: none;
   }
 
   .cap-title {
@@ -3341,6 +3349,7 @@
     );
 
     if (outgoing) {
+      outgoing.classList.add("is-exit");
       outgoing.getAnimations().forEach((a) => a.cancel());
       const outAnim = outgoing.animate(
         [
